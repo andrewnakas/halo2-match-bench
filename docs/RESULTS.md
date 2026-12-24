@@ -42,7 +42,8 @@ Instructions still wrong at the end, once the listings are aligned (in brackets:
 ### What it does not show
 
 - **One attempt per function says little about a single function.** The number of solved functions (3, 2, 2) is too small to rank anyone.
-- **Builds were the limit, not time.** Nearly every unsolved attempt used up its builds with most of its time left. The standard limit is 200 builds.
+- **Builds were the limit, not time.** Of the 29 unsolved attempts 17 used all 60 builds and the others at least 47, after 3 to 16 of 30 minutes. The
+  standard limit is 200 builds.
 - **`cold` starts from the finished source.** Shared classes and helpers that people and models found during the endgame are already there, so some of these functions
   are easier here than they were in history. The `warm` track does not have that advantage. Nobody has run it yet, nor the `full` tool set.
 - The distance was counted with a small fault while the models ran: constants that look like addresses counted as wrong and were marked so in the
