@@ -332,21 +332,55 @@ def _blank(text):
     return ''.join(out)
 
 
-def scrub(text, va):
-    """Blanks every comment that names the address, and keeps the line count."""
-    hexes = r'(?:0x0*|\b0{0,3})%x\b' % va
-    if not re.search(hexes, text, re.I):
-        return text
-    out, i = [], 0
+def comments(text):
+    """The comments of a file as runs: a /* */ comment is one, // lines with nothing but space between them are one together. Marker lines
+    (// @...) and the task's own comment are in none and end a run."""
+    runs, i, open_run = [], 0, False
     while i < len(text):
         j = skip_literal(text, i)
         if j == i:
-            out.append(text[i])
+            open_run = open_run and text[i].isspace()
             i += 1
             continue
         piece = text[i:j]
-        if piece.startswith('/') and re.search(hexes, piece, re.I) and not re.match(r'//\s*@|/\* TASK 0x', piece):
-            piece = '//' if piece.startswith('//') else '/*' + '\n' * piece.count('\n') + '*/'
-        out.append(piece)
+        if not piece.startswith('/') or re.match(r'//\s*@|/\* TASK 0x', piece):
+            open_run = False
+        elif piece.startswith('/*'):
+            runs.append([(i, j)])
+            open_run = False
+        elif open_run:
+            runs[-1].append((i, j))
+        else:
+            runs.append([(i, j)])
+            open_run = True
         i = j
-    return ''.join(out)
+    return runs
+
+
+def blanked(text, runs):
+    out, at = [], 0
+    for a, z in sorted(x for r in runs for x in r):
+        out += [text[at:a], '//' if text.startswith('//', a) else '/*' + '\n' * text.count('\n', a, z) + '*/']
+        at = z
+    return ''.join(out) + text[at:]
+
+
+NOTE = re.compile(r'\b(scores?|MATCH(ED)?|match(es|ed)?|held|lane|retail|tried|unchanged|lead|spelling|r\d{2,3}|[A-Z]{1,2}\d{3})\b|\d+ -> \d+|\(was \d+', re.I)
+
+
+def scrub(text, va):
+    """Blanks what is known about the function: every comment that names its address, and with a // line all the // lines around it; and
+    between the function before it and itself every working note, whether it names the address or not. Keeps the line count."""
+    address = re.compile(r'(?:0x0*|\b0{0,3})%x\b' % va, re.I)
+    anywhere = re.compile(r'(?<![0-9a-f])0{0,3}%x(?![0-9a-f])' % va, re.I)       # also function_...
+    place = re.search(r'^(?://\s*@retail 0x0*|/\* TASK 0x)%x\b' % va, text, re.M | re.I)
+    if not place and not anywhere.search(text):
+        return text
+    runs, out = comments(text), []
+    since = max([m.start() for m in re.finditer(r'^//\s*@retail\b', text[:place.start()], re.M)] or [0]) if place else 0
+    for r in runs:
+        whole = '\n'.join(text[a:z] for a, z in r)
+        lines = whole.startswith('//')
+        if (anywhere if lines else address).search(whole) or place and since < r[0][0] < place.start() and NOTE.search(whole):
+            out.append(r)
+    return blanked(text, out)

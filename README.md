@@ -40,7 +40,8 @@ Running a model on both tool sets shows what the tools are worth to it.
 - **Every model has the same tools and the same text.** Programs such as Claude Code or Codex run with their own tools switched off.
 - **The answers are out of reach.** Commands run in a box without network and without any other file of the machine. The game file, the compiler and
   the known solutions stay with a referee process outside it.
-- **Hints are cut out.** With the function go its notes, the helpers and types that only it uses, and every comment elsewhere that names it.
+- **Hints are cut out.** With the function go its notes, the helpers and types that only it uses, every working note between it and the function before
+  it, and every comment elsewhere that names it, with all the lines of its block. Notes about other functions stay.
 - **Tricks are refused.** Inline assembly, raw bytes and includes from outside are not even built.
 - **Every task is checked.** `calibrate` puts the known solution through the same judge: it must score 0.
 

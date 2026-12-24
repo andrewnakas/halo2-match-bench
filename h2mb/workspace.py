@@ -71,7 +71,7 @@ def snapshot(root):
 
 
 def paragraphs_without(text, va):
-    hexes = re.compile(r'(?:0x0*|\b0{0,3})%x\b' % va, re.I)
+    hexes = re.compile(r'(?<![0-9a-f])0{0,3}%x(?![0-9a-f])' % va, re.I)
     return '\n\n'.join(p for p in re.split(r'\n\s*\n', text) if not hexes.search(p))
 
 

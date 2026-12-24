@@ -1,4 +1,7 @@
 import re
+
+import pytest
+
 from h2mb import carve
 
 SOURCE = '''// @flags /O2 /Gr
@@ -99,3 +102,36 @@ def test_both_branches_of_a_conditional():
     text = '// @retail 0x10\nvoid f(int a)\n{\n#if X\n\tif (a) {\n#else\n\tif (!a) {\n#endif\n\t}\n}\nint after;\n'
     c = carve.chunks(text)
     assert [x.kind for x in c] == ['comment', 'function', 'declaration'] and c[1].text.endswith('}\n}')
+
+
+NOTES = '''/* the file: function_2000 and others */
+// @retail 0x1000
+long function_1000(void) { return 1; }
+
+// F575 lead (held): a second byte match for 0x2000 reads the key into a local
+// ahead of the count update.
+
+// AC708: the walk as a cursor.
+
+/* unchanged at 65 */
+struct s_keys { long count; };      // two longs
+extern long g_1;
+// retail loads it twice
+
+// @retail 0x2000
+long function_2000(void) { return 2; }
+
+// 0x3000: tried 5 ways
+// @retail 0x3000
+long function_3000(void) { return function_2000(); /* see 0x2000 */ }
+'''
+
+
+@pytest.mark.parametrize('text', [NOTES, NOTES.replace('// @retail 0x2000\nlong function_2000(void) { return 2; }', '/* TASK 0x2000: write this function here. */\nlong function_2000(void);')])
+def test_no_note_about_the_function_survives(text):
+    s = carve.scrub(text, 0x2000)
+    for gone in ('F575', 'ahead of', 'AC708', 'cursor', 'unchanged', 'loads it twice', 'see 0x2000'):
+        assert gone not in s
+    for kept in ('the file: function_2000 and others', 'two longs', 'tried 5 ways', '@retail 0x3000', 'long function_2000(void)', '{ long count; };'):
+        assert kept in s
+    assert s.count('\n') == text.count('\n') and ('@retail 0x2000' in s or '/* TASK 0x2000: write' in s)
