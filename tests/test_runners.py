@@ -74,3 +74,81 @@ def test_the_box(tmp_path):
     assert 'closed' in box.run(str(tmp_path), "python3 -c '%s'" % code)[1]
     status, out = box.run(str(tmp_path), 'sleep 30', timeout=1)
     assert status is None and 'stopped' in out
+
+
+PROGRAM = '''#!%s
+import json, os, sys
+d = os.path.dirname(os.path.abspath(__file__))
+steps = json.load(open(d + '/steps.json'))
+n = len(open(d + '/log').readlines()) if os.path.exists(d + '/log') else 0
+def log(text): open(d + '/log', 'a').write(json.dumps([sys.argv[1:], text]) + chr(10))
+def say(**e): print(json.dumps(e), flush=True)
+def call(step):
+    import socket
+    for tool, args in step:
+        s = socket.socket(socket.AF_UNIX); s.connect(open(d + '/socket').read()); f = s.makefile('rw')
+        f.write(json.dumps(dict(tool=tool, args=args)) + chr(10)); f.flush(); f.readline(); s.close()
+''' % sys.executable
+
+CODEX = PROGRAM + '''
+log(sys.stdin.read())
+say(type='thread.started', thread_id='t-1')
+if steps[n] == 'limit':
+    say(type='turn.failed', error=dict(message='You have hit your usage limit.')); sys.exit(1)
+call(steps[n])
+say(type='turn.completed', usage=dict(input_tokens=100 * (n + 1), cached_input_tokens=60 * (n + 1), output_tokens=7 * (n + 1)))
+'''
+
+CLAUDE = PROGRAM + '''
+for line in sys.stdin:
+    log(json.loads(line)['message']['content'])
+    if steps[n] == 'limit':
+        say(type='result', subtype='success', is_error=True, result='You have hit your usage limit.', usage={}, num_turns=0); break
+    say(type='assistant', message=dict(id='m%d' % n, usage=dict(input_tokens=1, output_tokens=1)))
+    call(steps[n]); n += 1
+    say(type='result', subtype='success', is_error=False, usage=dict(input_tokens=40, cache_read_input_tokens=60, output_tokens=7), num_turns=1, total_cost_usd=0.5 * n)
+'''
+SOLVE = ['write_file', dict(path='src/a.cpp', text='#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { long y = x + 1; return y * 3; }\n')]
+
+
+@pytest.fixture(params=['codex', 'claude'])
+def program(request, bench, tmp_path, monkeypatch):
+    """Runs a stand-in for the model's program, which does the given steps, one list per turn."""
+    def go(*steps):
+        d = tmp_path / 'bin'
+        d.mkdir()
+        (d / request.param).write_text(CODEX if request.param == 'codex' else CLAUDE)
+        (d / request.param).chmod(0o755)
+        (d / 'steps.json').write_text(json.dumps(steps))
+        monkeypatch.setenv('PATH', str(d) + os.pathsep + os.environ['PATH'])
+        monkeypatch.setenv('CODEX_HOME', str(tmp_path / 'codex'))
+        r = bench()
+        r.listen()
+        (d / 'socket').write_text(r.socket_path)
+        u = runners.ALL[request.param](r, 'm')
+        r.close()
+        return r, u, [json.loads(l) for l in (d / 'log').read_text().splitlines()]
+    return go
+
+
+def test_a_model_that_stops_early_is_told_to_go_on(program):
+    r, u, log = program([['asm', {}]], [], [SOLVE, ['score', {}], ['submit', {}]])
+    assert r.verdict(full=False)['solved'] and 'broken' not in u
+    assert len(log) == 3 and 'Task: match 0x2000' in log[0][1] and all(t.startswith('Go on with the task') for _, t in log[1:])
+    assert (u['input'], u['cache_read'], u['output'], u['turns']) == (120, 180, 21, 3)
+
+
+def test_three_idle_stops_end_the_run(program):
+    r, u, log = program([['asm', {}]], [], [], [SOLVE])
+    assert len(log) == 3 and 'broken' not in u and not r.verdict(full=False)['solved']
+
+
+def test_a_usage_limit_is_not_the_models_failure(program):
+    r, u, log = program([['asm', {}]], 'limit')
+    assert len(log) == 2 and 'usage limit' in u['broken']
+
+
+def test_codex_is_not_told_that_it_may_only_read(program, request):
+    log = program([['submit', {}]])[2]
+    if log[0][0][0] == 'exec':
+        assert 'include_permissions_instructions=false' in log[0][0] and 'sandbox_mode="read-only"' in log[0][0]

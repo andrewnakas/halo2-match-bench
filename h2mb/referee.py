@@ -1,5 +1,6 @@
 """One run of one task: the tools a model gets, its budget, and the record of what it did. The model never talks to the
 compiler itself. It changes files in its workspace, and the referee builds them in a private tree and reports."""
+import contextlib
 import json
 import os
 import re
@@ -41,12 +42,14 @@ class Referee:
         self.log = open(os.path.join(out, 'events.jsonl'), 'a')
         self.lock = threading.RLock()
         self.began = time.time()
-        self.waited = 0.0                    # time in the queue for a build slot: not the model's
+        self.waited = 0.0                    # builds and the queue for them, and a busy service: not the model's time
+        self.building = None
         self.builds = 0
         self.best = None                     # (key, result, changed files)
         self.last = None
         self.first = None
         self.done = False
+        self.calls = 0
         self.asm_cache = {}
         self.server = None
 
@@ -57,7 +60,15 @@ class Referee:
         self.log.flush()
 
     def minutes(self):
-        return (time.time() - self.began - self.waited) / 60
+        return ((self.building or time.time()) - self.began - self.waited) / 60
+
+    @contextlib.contextmanager
+    def clock_stopped(self):
+        self.building = time.time()
+        try:
+            yield
+        finally:
+            self.waited, self.building = self.waited + time.time() - self.building, None
 
     def budget(self):
         return '%d of %d builds and %.0f of %d minutes used' % (self.builds, self.limits['builds'], self.minutes(), self.limits['minutes'])
@@ -96,10 +107,8 @@ class Referee:
         if self.builds >= self.limits['builds']:
             raise Over('No builds left. Your best version counts.')
         self.builds += 1
-        t = time.time()
-        r = calibrate.judge(self.cfg, self.tree.root, self.va, level=self.task.get('level' if self.track == 'cold' else 'start_level') or 0)
-        self.waited += max(0.0, time.time() - t - r.get('seconds', 0))
-        return r
+        with self.clock_stopped():
+            return calibrate.judge(self.cfg, self.tree.root, self.va, level=self.task.get('level' if self.track == 'cold' else 'start_level') or 0)
 
     def _note(self, r, changed, label=''):
         self.event('build', n=self.builds, label=label, ok=r['ok'], match=r['match'], lock=r.get('lock'), dist=r.get('dist'),
@@ -235,8 +244,6 @@ class Referee:
         return 'changed'
 
     def t_shell(self, command, timeout=120):
-        t0 = self.waited
-        began = time.time()
         status, out = box.run(self.work, command, min(int(timeout), 900), self.socket)
         return out + ('' if status == 0 else '\n(exit status %s)' % status)
 
@@ -248,7 +255,9 @@ class Referee:
         self._allowed()
         self.builds += 1
         self.tree.apply(self.work, self.base)
-        return backend.run(self, command, self.path(file) if file else os.path.join(self.work, self.cut.source), options) + '\n' + self.budget()
+        with self.clock_stopped():
+            text = backend.run(self, command, self.path(file) if file else os.path.join(self.work, self.cut.source), options)
+        return text + '\n' + self.budget()
 
     def t_submit(self):
         self.done = True
@@ -262,6 +271,7 @@ class Referee:
     def call(self, tool, args=None):
         """One tool call. Returns (ok, text)."""
         args = args or {}
+        self.calls += 1
         with self.lock if tool != 'shell' else threading.Lock():
             t = time.time()
             try:
@@ -334,10 +344,11 @@ class Referee:
     def verdict(self, full=True):
         """Measures the best version once more, on the whole game when it matches, and removes the private tree."""
         self.done = True
-        from . import verdict
+        from . import backend, verdict
         r = verdict.settle(self, full)
         json.dump(r, open(os.path.join(self.out, 'result.json'), 'w'), indent=1)
         self.close()
+        backend.forget(self)
         self.tree.remove()
         shutil.rmtree(self.work, ignore_errors=True)
         return r

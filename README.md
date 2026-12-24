@@ -13,7 +13,8 @@ game and the compiler. See [Set-up](#set-up).
 ## A task
 
 A model gets the whole source of the game except one function. It sees that function's retail disassembly, writes C++, builds it and
-compares. It ends when the bytes match, when it gives up, or when its budget is used up (200 builds and 120 minutes unless you say otherwise).
+compares. It ends when the bytes match, when it gives up, or when its budget is used up: 200 builds and 120 minutes unless you say otherwise. The
+compiler's own time does not count, so a slow machine or a slow function costs the model nothing.
 
 | Track | What the model starts from |
 | --- | --- |
@@ -23,7 +24,7 @@ compares. It ends when the bytes match, when it gives up, or when its budget is 
 | Tools | What the model may use |
 | --- | --- |
 | `core` | disassembly, build and score, side by side diff, up to 60 variants in one call, files, a shell |
-| `full` | also the compiler's own decisions (register priorities, forced decisions) and [a guide](guides/RULES.md) to how it decides |
+| `full` | also the compiler's own decisions (register priorities, what-if tests) and [a guide](guides/RULES.md) to how it decides |
 
 Running a model on both tool sets shows what the tools are worth to it.
 

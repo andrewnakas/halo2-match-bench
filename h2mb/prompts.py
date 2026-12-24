@@ -30,14 +30,14 @@ Only a byte for byte match solves the task. If you do not get there, the best ve
 inline assembly, #pragma, volatile on globals, __declspec(noinline), dead stores, unused variables or tests that are always true
 to steer the compiler: such a match is reported as not clean.
 
-Budget: {builds} builds and {minutes} minutes, waiting for the compiler not counted.{full}'''
+Budget: {builds} builds and {minutes} minutes, the compiler's own time not counted.{full}'''
 
 FULL = '''
 
 ## More tools
-/work/guides/RULES.md collects what is known about how this compiler decides. `backend` shows and forces its decisions: which value gets which
-register and why, and what the code would be if one decision fell the other way. Use forced decisions to find the cause; they cannot be part of a
-solution.'''
+/work/guides/RULES.md collects what is known about how this compiler decides. `backend` shows its decisions: which value gets which
+register and why, and what the code would be if one decision fell the other way. Use that to find the cause; a forced decision cannot be part of
+a solution.'''
 
 
 def task_text(r):
@@ -76,9 +76,10 @@ CORE = [
 ]
 FULL_TOOLS = [
     _tool('backend', 'Looks into the compiler\'s back end for your current version. command: trace (register candidates, priorities and the order of '
-          'decisions), webs (where each value lives, retail against yours), whatif (tries single forced decisions and ranks them by the score), force '
-          '(builds with given decisions forced: options). Costs one build.', ['command'],
-          command=dict(type='string', enum=['trace', 'webs', 'whatif', 'force']), file=S, options=S),
+          'decisions), webs (where each value lives, retail against yours), whatif (tries single forced decisions, 12 per call, and ranks them by the score; '
+          'the next call goes on, and one can take minutes). Costs one build.', ['command'],
+          command=dict(type='string', enum=['trace', 'webs', 'whatif']), file=S,
+          options=dict(type='string', description='whatif: --kind prio,pick,cut,flag,height,ready,alias and --grep NAME narrow it down')),
 ]
 
 

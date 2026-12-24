@@ -3,7 +3,8 @@
 solved    the function matches byte for byte and nothing else in the game stopped matching
 clean     solved without a form that only steers the compiler (the project's steer_lint finds none)
 progress  how much of the way was covered, 0 to 100, averaged over the tasks: cold, the share of retail's instructions that are in place once
-          the listings are aligned; warm, the share of the start's aligned difference that is gone"""
+          the listings are aligned; warm, the share of the start's aligned difference that is gone
+broken    runs that the service ended (a usage limit, a login, a crash), not the model; they count nowhere"""
 import argparse
 import glob
 import json
@@ -35,13 +36,17 @@ def collect(cfg, only=None):
 
 
 def table(groups):
-    rows = [('model', 'track', 'tools', 'tasks', 'solved', 'clean', 'progress', 'builds', 'minutes', 'output tokens', 'per solved', 'escapes')]
+    rows = [('model', 'track', 'tools', 'tasks', 'solved', 'clean', 'progress', 'builds', 'minutes', 'output tokens', 'per solved', 'escapes', 'broken')]
     for (model, track, tools), rs in sorted(groups.items(), key=lambda g: (g[0][1:], -sum(r['solved'] for r in g[1]), -sum(map(progress, g[1])))):
+        every, rs = rs, [r for r in rs if not r.get('broken')]
+        if not rs:
+            rows.append((model, track, tools, 0, *['-'] * 8, len(every)))
+            continue
         n, solved = len(rs), sum(r['solved'] for r in rs)
         tokens = sum((r.get('usage') or {}).get('output') or 0 for r in rs)
         rows.append((model, track, tools, n, solved, sum(bool(r.get('clean')) for r in rs), '%.0f' % (100 * sum(map(progress, rs)) / n),
                      '%.0f' % (sum(r['builds'] for r in rs) / n), '%.0f' % (sum(r['minutes'] for r in rs) / n), format(tokens, ',') if tokens else '-',
-                     format(tokens // solved, ',') if tokens and solved else '-', sum(r.get('escapes') or 0 for r in rs)))
+                     format(tokens // solved, ',') if tokens and solved else '-', sum(r.get('escapes') or 0 for r in rs), len(every) - n))
     return rows
 
 
@@ -71,4 +76,4 @@ def main(argv):
             for r in rs:
                 s = r.get('score') or {}
                 print('  %-8s %-7s %3.0f%%  score %5s  aligned %4s  operations %4s  %3d builds  %4.0f min' % (
-                    r['task'], 'solved' if r['solved'] else '', 100 * progress(r), s.get('lock'), s.get('dist'), s.get('sem'), r['builds'], r['minutes']))
+                    r['task'], 'solved' if r['solved'] else 'broken' if r.get('broken') else '', 100 * progress(r), s.get('lock'), s.get('dist'), s.get('sem'), r['builds'], r['minutes']))

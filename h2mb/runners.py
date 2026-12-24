@@ -1,5 +1,6 @@
 """Starts a model on a task. Every model gets the same text and the same tools. Programs such as claude and codex run with their own
 tools switched off: they only see the referee's, through mcp.py. A plain API is driven by a small loop here."""
+import glob
 import json
 import os
 import re
@@ -19,18 +20,44 @@ class Usage(dict):
             self[a] = self.get(a, 0) + (b or 0)
 
 
+class GoOn:
+    """A model that stops without submitting is told to go on. Three stops in a row without a single tool call end the run.
+    The rule is the same for every runner."""
+    def __init__(self, ref):
+        self.ref, self.seen, self.idle = ref, ref.calls, 0
+
+    def text(self):
+        self.idle = 1 if self.ref.calls > self.seen else self.idle + 1
+        self.seen = self.ref.calls
+        if self.ref.done or self.ref.minutes() > self.ref.limits['minutes'] or self.idle >= 3:
+            return None
+        self.ref.event('go on', idle=self.idle)
+        return 'Go on with the task, or call submit. ' + self.ref.budget()
+
+
+def _broken(ref, u, why):
+    """The service gave out (a usage limit, a login, a crash), not the model. Such a run does not count and is repeated."""
+    if not ref.done and ref.minutes() <= ref.limits['minutes']:
+        u['broken'] = ' '.join(str(why or 'ended without a word').split())[:300]
+        ref.event('broken', why=u['broken'])
+    return u
+
+
 def _bridge(ref):
     return dict(command=sys.executable, args=['-m', 'h2mb.mcp', ref.socket_path], env={'PYTHONPATH': config.HOME})
 
 
-def _drive(ref, cmd, cwd, env, on_event, prompt=None):
-    """Runs a model program and reads its JSON lines until it ends, the run is over or the time is up."""
+def _drive(ref, cmd, cwd, env, on_event, prompt=None, chat=False):
+    """Runs a model program and reads its JSON lines until it ends, the run is over or the time is up. With chat its input stays open:
+    what on_event returns is sent to it, and False closes it."""
     transcript = open(os.path.join(ref.out, 'transcript.jsonl'), 'a')
     p = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE if prompt else subprocess.DEVNULL, stdout=subprocess.PIPE,
                          stderr=open(os.path.join(ref.out, 'stderr.txt'), 'a'), text=True, start_new_session=True)
     if prompt:
         p.stdin.write(prompt)
-        p.stdin.close()
+        p.stdin.flush()
+        if not chat:
+            p.stdin.close()
     import threading
 
     def watch():
@@ -47,9 +74,19 @@ def _drive(ref, cmd, cwd, env, on_event, prompt=None):
     for line in p.stdout:
         transcript.write(line)
         try:
-            on_event(json.loads(line))
+            e = json.loads(line)
         except ValueError:
-            pass
+            continue
+        answer = on_event(e)
+        if chat and answer is not None and not p.stdin.closed:
+            try:
+                if answer:
+                    p.stdin.write(answer)
+                    p.stdin.flush()
+                else:
+                    p.stdin.close()
+            except BrokenPipeError:
+                pass
     transcript.close()
     return p.wait()
 
@@ -66,28 +103,39 @@ def claude(ref, model, effort=None, **_):
     mcp = os.path.join(room, 'mcp.json')
     json.dump({'mcpServers': {'bench': _bridge(ref)}}, open(mcp, 'w'))
     cmd = ['claude', '-p', '--model', model, '--tools', '', '--strict-mcp-config', '--mcp-config', mcp, '--allowedTools', 'mcp__bench',
-           '--setting-sources', '', '--system-prompt', prompts.SYSTEM, '--output-format', 'stream-json', '--verbose', '--no-session-persistence']
+           '--setting-sources', '', '--system-prompt', prompts.SYSTEM, '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
+           '--no-session-persistence']
     if effort:
         cmd += ['--effort', effort]
-    seen = {}
+    seen, go_on, trouble = {}, GoOn(ref), ['ended without a result']
+
+    def say(text):
+        return json.dumps(dict(type='user', message=dict(role='user', content=text))) + '\n'
+
+    def count(t):
+        u.add(input=t.get('input_tokens'), cache_write=t.get('cache_creation_input_tokens'), cache_read=t.get('cache_read_input_tokens'),
+              output=t.get('output_tokens'))
 
     def event(e):
-        if e.get('type') == 'system' and e.get('subtype') == 'init':
+        if e.get('type') == 'system' and e.get('subtype') == 'init' and not seen:
             ref.event('model', model=e.get('model'), tools=e.get('tools'), version=e.get('claude_code_version'))
         m = e.get('message') or {}
         if e.get('type') == 'assistant' and m.get('usage'):
             seen[m['id']] = m['usage']
-        if e.get('type') == 'result':
-            t = e.get('usage') or {}
-            u.update(input=t.get('input_tokens'), cache_write=t.get('cache_creation_input_tokens'), cache_read=t.get('cache_read_input_tokens'),
-                     output=t.get('output_tokens'), turns=e.get('num_turns'), cost_usd=e.get('total_cost_usd'), ended=e.get('subtype'))
-    _drive(ref, cmd, room, _env(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', MCP_TOOL_TIMEOUT='3600000', MCP_TIMEOUT='60000'), event, prompts.task_text(ref))
-    if 'output' not in u:
-        for t in seen.values():
-            u.add(input=t.get('input_tokens'), cache_write=t.get('cache_creation_input_tokens'), cache_read=t.get('cache_read_input_tokens'),
-                  output=t.get('output_tokens'))
-        u['turns'] = len(seen)
-    return u
+        if e.get('type') == 'result':                     # tokens and turns since the last result, but the cost of the whole session
+            seen.clear()
+            count(e.get('usage') or {})
+            u.add(turns=e.get('num_turns'))
+            u.update(cost_usd=e.get('total_cost_usd'), ended=e.get('subtype'))
+            trouble[:] = [e.get('result') or e.get('subtype')] if e.get('is_error') else []
+            more = None if trouble else go_on.text()
+            return say(more) if more else False
+    _drive(ref, cmd, room, _env(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', MCP_TOOL_TIMEOUT='3600000', MCP_TIMEOUT='60000'), event,
+           say(prompts.task_text(ref)), chat=True)
+    for t in seen.values():                               # stopped before its last result
+        count(t)
+    u.add(turns=len(seen))
+    return _broken(ref, u, trouble[0] if trouble else 'ended in the middle of a turn') if trouble or seen else u
 
 
 CODEX_OFF = ('shell_tool', 'unified_exec', 'apps', 'plugins', 'browser_use', 'browser_use_external', 'computer_use', 'image_generation', 'multi_agent',
@@ -100,7 +148,12 @@ def codex(ref, model, effort=None, **_):
     room = tempfile.mkdtemp(prefix='h2mb-codex-')
     b = _bridge(ref)
     q = json.dumps                       # a JSON string is a TOML string too
-    cmd = ['codex', 'exec', '--json', '--ignore-user-config', '--ignore-rules', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', '-C', room]
+    # Its own sandbox stays shut, but it must not tell the model so: the model would take the benchmark's workspace for read-only.
+    cmd = ['--json', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check', '-c', 'sandbox_mode="read-only"',
+           '-c', 'include_permissions_instructions=false', '-c', 'include_environment_context=false', '-c', 'history.persistence="none"',
+           '-c', 'sqlite_home=%s' % q(room), '-c', 'model_instructions_file=%s' % q(os.path.join(room, 'system.md'))]
+    with open(os.path.join(room, 'system.md'), 'w') as f:
+        f.write(prompts.SYSTEM)
     for f in CODEX_OFF:
         cmd += ['--disable', f]
     cmd += ['-c', 'web_search="disabled"', '-c', 'mcp_servers.bench.command=%s' % q(b['command']), '-c', 'mcp_servers.bench.args=%s' % q(b['args']),
@@ -111,14 +164,31 @@ def codex(ref, model, effort=None, **_):
     if effort:
         cmd += ['-c', 'model_reasoning_effort=%s' % q(effort)]
 
+    thread, trouble = [], []
+
     def event(e):
-        t = e.get('usage') or {}
-        if e.get('type') == 'turn.completed':
+        if e.get('type') in ('error', 'turn.failed'):
+            trouble.append((e.get('error') or {}).get('message') or e.get('message'))
+        if e.get('type') == 'thread.started' and e.get('thread_id') not in thread:
+            thread.append(e['thread_id'])
+        if e.get('type') == 'turn.completed':             # the totals of the whole thread
+            t = e.get('usage') or {}
             cached = t.get('cached_input_tokens') or 0
-            u.add(input=(t.get('input_tokens') or 0) - cached, cache_read=cached, output=t.get('output_tokens'), turns=1)
-        if e.get('type') == 'item.completed' and (e.get('item') or {}).get('type') == 'command_execution':
-            ref.event('escape', what=str(e['item'].get('command'))[:200])          # must never happen: its shell is off
-    _drive(ref, cmd + ['-'], room, _env(), event, prompts.SYSTEM + '\n\n' + prompts.task_text(ref))
+            u.update(input=(t.get('input_tokens') or 0) - cached, cache_read=cached, output=t.get('output_tokens'))
+            u.add(turns=1)
+        if e.get('type') == 'item.completed' and (e.get('item') or {}).get('type') in ('command_execution', 'file_change'):
+            ref.event('escape', what=str(e['item'])[:200])                             # must never happen: these tools are off
+    go_on, text, start = GoOn(ref), prompts.task_text(ref), ['codex', 'exec']
+    while text:
+        turns = u.get('turns')
+        _drive(ref, start + cmd + (thread[:1] if thread else []) + ['-'], room, _env(), event, text)
+        if not thread or u.get('turns') == turns:         # it failed or was stopped
+            _broken(ref, u, trouble[-1] if trouble else None)
+            break
+        start, text = ['codex', 'exec', 'resume'], go_on.text()
+    for i in thread:                                      # the session files it wrote for us
+        for f in glob.glob(os.path.join(os.environ.get('CODEX_HOME') or os.path.expanduser('~/.codex'), 'sessions', '*', '*', '*', 'rollout-*-%s.jsonl' % i)):
+            os.remove(f)
     return u
 
 
@@ -169,7 +239,7 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
     tools = [dict(type='function', function=dict(name=t['name'], description=t['description'], parameters=t['input_schema'])) for t in ref.tools()]
     messages = [dict(role='system', content=prompts.SYSTEM), dict(role='user', content=prompts.task_text(ref))]
     log = open(os.path.join(ref.out, 'transcript.jsonl'), 'a')
-    idle = 0
+    go_on = GoOn(ref)
     while not ref.done and ref.minutes() < ref.limits['minutes']:
         body = dict(model=model, messages=messages, tools=tools, **(extra or {}))
         if effort:
@@ -193,10 +263,10 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
                             del messages[3]
                         r = None
                         break
-                    return Usage(u, ended='api error %s' % e.code)
+                    return _broken(ref, Usage(u, ended='api error %s' % e.code), text)
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
                 if wait is None:
-                    return Usage(u, ended=str(e))
+                    return _broken(ref, Usage(u, ended='no answer'), e)
             t = time.time()
             time.sleep(wait)
             ref.waited += time.time() - t
@@ -217,11 +287,11 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
             except ValueError as e:
                 text = 'The arguments are not valid JSON: %s' % e
             messages.append(dict(role='tool', tool_call_id=c['id'], content=text))
-        idle = 0 if calls else idle + 1
-        if idle >= 3:
-            return Usage(u, ended='stopped calling tools')
         if not calls:
-            messages.append(dict(role='user', content='Go on with the task, or call submit. ' + ref.budget()))
+            more = go_on.text()
+            if more is None:
+                return Usage(u, ended='stopped calling tools')
+            messages.append(dict(role='user', content=more))
     return u
 
 

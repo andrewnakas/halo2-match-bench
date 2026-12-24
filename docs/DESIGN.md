@@ -51,6 +51,11 @@ segments). Paths of the host are cut out of everything that a model reads.
 - Compare runs with the same track, the same tools and the same budget.
 - One run says little. Use `--repeat 3` for tasks near a model's limit.
 - Look at tokens as well as solved tasks: a model may win by patience alone.
+- A model that stops without submitting is told to go on. Three stops in a row without a tool call end its run.
+- A run that the service ended (a usage limit, a login, a crash) is marked broken, counts nowhere and is repeated by the same command.
+- Codex is started in its own read-only sandbox, but its note about that is switched off: a model took it for the benchmark's workspace and
+  gave up. The built-in instructions of Claude Code and Codex are replaced by the benchmark's, so that all models start from the same text.
+- The `backend` tool looks at the reduced image (level 0). For the few tasks with a higher level its numbers can differ from `score`: `score` is right.
 - Name the model. `codex:default` means whatever its maker serves that day.
 - Tasks marked "needs the real SDK" and warm tasks whose start already matches are left out on a machine with a substitute SDK. Name the toolchain with your results.
 - Say when a model's training data ends. The solutions are public since 2026-12.

@@ -69,6 +69,7 @@ def cmd_run(argv):
         m = dict(runner=runner, model=name or None)
     if m['runner'] not in runners.ALL:
         raise SystemExit('no runner %s' % m['runner'])
+    broken = 0
     label = re.sub(r'[^\w.-]+', '_', a.model)
     for t in pick(a.tasks):
         if not t.get('solvable', True):
@@ -79,25 +80,31 @@ def cmd_run(argv):
             continue
         for n in range(a.repeat):
             out = os.path.join(cfg.runs, label, '%s-%s' % (a.track, a.tools), t['id'] + ('' if n == 0 else '-%d' % (n + 1)))
-            if os.path.exists(os.path.join(out, 'result.json')) and not a.again:
+            old = os.path.join(out, 'result.json')
+            if os.path.exists(old) and not a.again and not json.load(open(old)).get('broken'):
                 continue
             if os.path.exists(out):
                 os.rename(out, out + datetime.datetime.now().strftime('.old-%m%d%H%M%S'))
             ref = referee.Referee(cfg, t, a.track, out, a.tools, dict(builds=a.builds, minutes=a.minutes))
             ref.listen()
             signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))       # so that a stopped run still gets its verdict
-            usage = {}
+            usage = {'broken': 'stopped by hand'}
             try:
-                usage = runners.ALL[m['runner']](ref, **{k: v for k, v in m.items() if k != 'runner'})
+                usage = runners.ALL[m['runner']](ref, **{k: v for k, v in m.items() if k != 'runner'}) or {}
             finally:
                 r = ref.verdict(full=not a.fast)
                 r.update(model=a.model, runner=m['runner'], usage=usage, when=datetime.datetime.now().isoformat(timespec='seconds'),
                          escapes=sum('"kind": "escape"' in l for l in open(os.path.join(out, 'events.jsonl'))))
+                if usage.get('broken') and not r['solved']:
+                    r['broken'] = usage['broken']
                 json.dump(r, open(os.path.join(out, 'result.json'), 'w'), indent=1)
             s = r['score'] or {}
             print('%-8s %-6s score %s aligned %s operations %s  %d builds %.0f min  %s' % (
                 t['id'], 'SOLVED' if r['solved'] else '-', s.get('lock'), s.get('dist'), s.get('sem'), r['builds'], r['minutes'],
-                '' if not usage else '%s output tokens' % usage.get('output')), flush=True)
+                'BROKEN, does not count: ' + r['broken'] if r.get('broken') else '' if not usage else '%s output tokens' % usage.get('output')), flush=True)
+            broken = broken + 1 if r.get('broken') else 0
+            if broken == 2:
+                raise SystemExit('Two broken runs in a row: stopped. The same command goes on where it ended and repeats the broken ones.')
 
 
 def cmd_play(argv):

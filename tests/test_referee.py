@@ -74,3 +74,22 @@ def test_two_runs_of_one_task_do_not_share_anything(bench):
     a.verdict(full=False)
     assert not os.path.exists(root) and os.path.exists(b.tree.root)
     b.close()
+
+
+def test_the_compilers_time_does_not_count(bench, monkeypatch):
+    from h2mb import calibrate, referee
+    r, now = bench(minutes=10), [1000.0]
+    r.began = 1000.0
+    monkeypatch.setattr(referee.time, 'time', lambda: now[0])
+    judge, during = calibrate.judge, []
+
+    def slow(*a, **k):
+        now[0] += 1200
+        during.append(r.minutes())
+        return judge(*a, **k)
+    monkeypatch.setattr(calibrate, 'judge', slow)
+    now[0] += 60
+    r.call('score')
+    assert during == [1.0] and r.minutes() == 1.0 and 'and 1 of 10 minutes' in r.budget()
+    now[0] += 600
+    assert not r.call('score')[0] and len(during) == 1

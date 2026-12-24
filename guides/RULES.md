@@ -64,6 +64,14 @@ Visual C++ 7.1 (cl 13.10.3077). Everything here was seen on traced builds or pro
 - One variable for several scopes, or several variables in scopes of their own, change the frame. Opening a block after a pointer has its value also changes the order of loads.
 - A named `double` local leaves an 8-byte home behind.
 
+## Reading the `backend` tool
+- `webs` first: it lists where each value lives, retail against yours, and names swaps. Only the rows with * differ.
+- `trace` shows the register candidates in the order they pick (highest priority first), with name, uses, blocks and the registers still free. Find the value that `webs`
+  names, then ask what would move it up or down: one use more or less, one block more or less, a longer or shorter life.
+- `whatif` forces one decision at a time and ranks the results by the score. If a forced `prio` or `pick` repairs the code, the order of two candidates is the cause: change
+  the uses of one of them. If a `cut` does, a value is split in retail and not in yours. If `height` or `ready` does, it is the order inside one block. If nothing does, the
+  cause lies before the back end: another expression, type or helper.
+
 ## Not allowed in a solution
 Inline assembly, #pragma in or round the function, __declspec(noinline), volatile on globals, dead stores, unused variables, tests that are always true, identical
 branches. Fine inside a full match: the order of statements, declarations and operands, a local that is used once and names a real value, a bare block, a lookup written again.
