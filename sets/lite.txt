@@ -1,0 +1,13 @@
+# Twelve tasks from small to very large. All build in seconds, on both tracks.
+146a20   # 146 bytes: a constructor
+318a90   # 255, physics library: stood at 2 wrong instructions for days
+19c7e0   # 393
+22c0d0   # 424
+30ed40   # 746, physics library
+1e1a00   # 980
+156090   # 1,098
+1fe620   # 1,861
+d7b80    # 1,880
+259430   # 2,396
+f8eb0    # 4,682
+206090   # 6,238: the last function of the game to fall

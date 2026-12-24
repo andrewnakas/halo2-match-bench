@@ -71,8 +71,11 @@ python -m h2mb run gpt lite --tools full                            # any chat c
 python -m h2mb report --tasks
 ```
 
-`lite` is twelve tasks from easy to very hard. `game`, `havok` and `all` are the full sets, and single addresses work too. A run that stops can
+`lite` is twelve tasks from small to very large, `hard` the 25 that were farthest from a match. `game`, `havok` and `all` are the full sets, and single addresses work too. A run that stops can
 be started again: tasks with a result are left out. `python -m h2mb play 318a90` lets you try a task yourself.
+
+The Claude and Codex runners have been used for real. The API runner is tested against a fake service. The Gemini and opencode runners are written from their
+documentation and still wait for their first real run.
 
 A run of one task can use millions of tokens. Start with `lite`, and lower `--builds` and `--minutes` for a first look.
 

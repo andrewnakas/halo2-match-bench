@@ -23,13 +23,13 @@ The warm track is the source of the day the endgame began, with all other open f
 
 ## The judge
 A score is a build of the function's surroundings with link-time code generation (the project's own `check.py --fast`), so it takes seconds, not
-minutes. For a few functions that is not enough of the program to give the known solution its bytes. Calibration finds the cheapest level that does:
-0, the reduced image; 1, the same with all callers and callees; 2, the whole game.
+minutes. For a few functions that is not enough of the program to give the known solution its bytes. Calibration finds the cheapest level that does, and for the warm track the one
+that gives the start its historical score: 0, the reduced image; 1, the same with all callers and callees; 2, the whole game.
 
 | Number | Meaning |
 | --- | --- |
 | score | instructions that differ position by position, plus the difference in length: the project's own number. One extra instruction early on makes it large |
-| aligned | rows that differ once both listings are aligned (registers and stack slots count, addresses do not) |
+| aligned | rows that differ once both listings are aligned (registers, stack slots and called functions count, names of data do not) |
 | operations | operations that one side has and the other lacks, whatever registers and slots they use |
 
 The best version is the one with the smallest `aligned`. A match is confirmed by a build of the whole game: every function that matched before must
@@ -51,6 +51,7 @@ segments). Paths of the host are cut out of everything that a model reads.
 - Compare runs with the same track, the same tools and the same budget.
 - One run says little. Use `--repeat 3` for tasks near a model's limit.
 - Look at tokens as well as solved tasks: a model may win by patience alone.
+- Name the model. `codex:default` means whatever its maker serves that day.
 - Tasks marked "needs the real SDK" and warm tasks whose start already matches are left out on a machine with a substitute SDK. Name the toolchain with your results.
 - Say when a model's training data ends. The solutions are public since 2026-12.
 

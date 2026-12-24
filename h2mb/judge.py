@@ -25,11 +25,12 @@ def names(check, build, tree):
     marked = {m.retail: m.name for m in build.marked_sources(tree) + build.stub_sources(tree)}
 
     def name(value):
+        """(what to call the address, whether it is a function of the project's own source)"""
         if value in marked:
-            return marked[value]
+            return marked[value], True
         if value in rows:
-            return rows[value]['name'] or 'function_%x' % value
-        return 'g_%x' % value
+            return rows[value]['name'] or 'function_%x' % value, False
+        return 'g_%x' % value, False
     return name, marked
 
 
@@ -115,14 +116,16 @@ def run(spec, va, jobs=2, level=0):
     def our_name(value):
         i = bisect.bisect_right(starts, value) - 1
         if i < 0:
-            return 'unresolved'
+            return 'unresolved', False
         s = by_va[i]
         plain = linkmap.plain_name(s.name) or s.name
         rest = value - s.va
         m = re.match(r'g_([0-9a-f]{5,6})$', plain)
         if m:
-            return 'g_%x' % (int(m[1], 16) + rest)
-        return (name(address_of[plain]) if plain in address_of else plain) + ('+%#x' % rest if rest else '')
+            return 'g_%x' % (int(m[1], 16) + rest), False
+        if plain in address_of and not rest:
+            return plain, True
+        return plain + ('+%#x' % rest if rest else ''), False
 
     def is_field(value, off):
         return any(k in masked for k in range(off, off + 11)) and (value >= 0x1000)
@@ -157,8 +160,8 @@ def asm(spec, va):
         except Exception:
             return None
     out = listing.rows(retail.read(va, size), va, name, lambda v, _: lowest <= v < highest, constant)
-    calls = [name(int(c, 16)) for c in (rows[va].get('calls') or '').split()]
-    return dict(head='; %s  0x%x  %d bytes  %s\n; calls: %s' % (name(va), va, size, rows[va].get('source') or '', ', '.join(calls) or 'nothing'),
+    calls = [name(int(c, 16))[0] for c in (rows[va].get('calls') or '').split()]
+    return dict(head='; %s  0x%x  %d bytes  %s\n; calls: %s' % (name(va)[0], va, size, rows[va].get('source') or '', ', '.join(calls) or 'nothing'),
                 rows=[[r.offset, r.text] for r in out])
 
 

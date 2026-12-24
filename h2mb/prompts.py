@@ -59,7 +59,8 @@ CORE = [
     _tool('asm', 'The retail disassembly of the task\'s function, with names for calls, globals and float constants; with an address, of another function.',
           address=dict(type='string', description='hexadecimal address of another function (optional)')),
     _tool('score', 'Builds the workspace as it is and measures the function. Shows compile errors. Costs one build.'),
-    _tool('diff', 'The last build side by side with retail. ! marks rows that differ, ~ rows that differ only in registers or stack slots.',
+    _tool('diff', 'The last build side by side with retail. ! marks rows that differ, ~ rows that differ only in registers or stack slots, '
+          '? equal code that reads another global.',
           context=dict(type='integer', description='equal rows to show around a difference (3)'),
           start=dict(type='string', description='first retail offset, such as 0x120'), end=dict(type='string', description='retail offset to stop at')),
     _tool('try_files', 'Measures up to 60 whole versions of the task\'s source file in one call, for example written by a script to '

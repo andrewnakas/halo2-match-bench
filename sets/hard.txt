@@ -1,0 +1,26 @@
+# The 25 game functions that were farthest from a match when the endgame began.
+1f6090   # 7,132 bytes, score 1,320
+206090   # 6,238 bytes, score 1,291
+faa60    # 4,828 bytes, score 1,112
+1fc7e0   # 5,128 bytes, score 1,065
+f8eb0    # 4,682 bytes, score 976
+184440   # 4,590 bytes, score 973
+f4800    # 5,094 bytes, score 948
+f3010    # 4,666 bytes, score 942
+38450    # 3,483 bytes, score 822
+7e210    # 2,828 bytes, score 791
+10b850   # 4,096 bytes, score 748
+104150   # 5,212 bytes, score 734
+2c0d60   # 3,731 bytes, score 702
+1d96d0   # 3,691 bytes, score 684
+f2360    # 3,244 bytes, score 672
+14f820   # 2,740 bytes, score 649
+74aa0    # 2,862 bytes, score 633
+2c41b0   # 2,986 bytes, score 625
+1eb8a0   # 2,881 bytes, score 567
+efde0    # 2,264 bytes, score 561
+f6d10    # 2,974 bytes, score 534
+21fa80   # 1,901 bytes, score 534
+21a250   # 2,518 bytes, score 495
+37260    # 2,035 bytes, score 486
+cd7b0    # 1,785 bytes, score 476
