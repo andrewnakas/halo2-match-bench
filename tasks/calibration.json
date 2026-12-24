@@ -3,19 +3,19 @@
  "tasks": {
   "1f5c0": {
    "level": 0,
-   "seconds": 9.5,
+   "seconds": 11.3,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 296,
-    "dist": 260,
-    "sem": 28,
+    "dist": 259,
+    "sem": 26,
     "size": 1108
    }
   },
   "22cf0": {
    "level": 1,
-   "seconds": 9.3,
+   "seconds": 9.8,
    "solvable": true,
    "start_level": 1,
    "start": {
@@ -27,19 +27,19 @@
   },
   "32350": {
    "level": 0,
-   "seconds": 14.3,
+   "seconds": 17.2,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 259,
-    "dist": 171,
-    "sem": 10,
+    "dist": 169,
+    "sem": 8,
     "size": 1886
    }
   },
   "36b50": {
    "level": 0,
-   "seconds": 8.6,
+   "seconds": 11.7,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -51,44 +51,44 @@
   },
   "37260": {
    "level": 0,
-   "seconds": 7.2,
+   "seconds": 8.0,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 486,
-    "dist": 488,
-    "sem": 64,
+    "dist": 485,
+    "sem": 61,
     "size": 2036
    }
   },
   "38450": {
    "level": 0,
-   "seconds": 7.4,
+   "seconds": 9.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 822,
-    "dist": 756,
-    "sem": 166,
+    "dist": 741,
+    "sem": 151,
     "size": 3483
    }
   },
   "47930": {
    "level": 2,
-   "seconds": 7.2,
+   "seconds": 9.2,
    "solvable": false,
    "solution_score": 218,
    "start_level": 0,
    "start": {
     "lock": 225,
-    "dist": 151,
-    "sem": 62,
+    "dist": 132,
+    "sem": 47,
     "size": 1413
    }
   },
   "4a1e0": {
    "level": 0,
-   "seconds": 8.6,
+   "seconds": 11.3,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -100,7 +100,7 @@
   },
   "4ac30": {
    "level": 0,
-   "seconds": 9.6,
+   "seconds": 7.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -112,32 +112,32 @@
   },
   "4e260": {
    "level": 2,
-   "seconds": 19.8,
+   "seconds": 9.6,
    "solvable": false,
    "solution_score": 4,
    "start_level": 0,
    "start": {
     "lock": 129,
-    "dist": 16,
-    "sem": 9,
+    "dist": 9,
+    "sem": 2,
     "size": 2406
    }
   },
   "4f7e0": {
    "level": 0,
-   "seconds": 21.2,
+   "seconds": 10.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 239,
-    "dist": 80,
-    "sem": 12,
+    "dist": 79,
+    "sem": 11,
     "size": 1603
    }
   },
   "54590": {
    "level": 0,
-   "seconds": 18.5,
+   "seconds": 12.2,
    "solvable": true,
    "start_level": 1,
    "start": {
@@ -149,43 +149,43 @@
   },
   "71730": {
    "level": 0,
-   "seconds": 10.9,
+   "seconds": 8.0,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 317,
-    "dist": 187,
+    "dist": 186,
     "sem": 29,
     "size": 1597
    }
   },
   "74aa0": {
    "level": 0,
-   "seconds": 12.5,
+   "seconds": 7.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 633,
-    "dist": 416,
-    "sem": 44,
+    "dist": 411,
+    "sem": 39,
     "size": 2862
    }
   },
   "7e210": {
    "level": 0,
-   "seconds": 11.2,
+   "seconds": 7.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 791,
-    "dist": 815,
-    "sem": 122,
+    "dist": 701,
+    "sem": 119,
     "size": 2808
    }
   },
   "8c5f0": {
    "level": 0,
-   "seconds": 6.1,
+   "seconds": 7.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -197,19 +197,19 @@
   },
   "bd090": {
    "level": 0,
-   "seconds": 7.8,
+   "seconds": 9.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 18,
-    "dist": 9,
-    "sem": 2,
+    "dist": 8,
+    "sem": 1,
     "size": 1394
    }
   },
   "c1d90": {
    "level": 0,
-   "seconds": 6.0,
+   "seconds": 7.3,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -221,7 +221,7 @@
   },
   "c2d00": {
    "level": 0,
-   "seconds": 8.3,
+   "seconds": 10.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -233,7 +233,7 @@
   },
   "cd7b0": {
    "level": 1,
-   "seconds": 21.9,
+   "seconds": 26.0,
    "solvable": true,
    "start_level": 1,
    "start": {
@@ -245,7 +245,7 @@
   },
   "d37f0": {
    "level": 2,
-   "seconds": 6.1,
+   "seconds": 7.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -257,7 +257,7 @@
   },
   "d4080": {
    "level": 2,
-   "seconds": 52.0,
+   "seconds": 70.2,
    "solvable": true,
    "start_level": 2,
    "start": {
@@ -269,7 +269,7 @@
   },
   "d7b80": {
    "level": 0,
-   "seconds": 27.9,
+   "seconds": 25.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -281,31 +281,31 @@
   },
   "da110": {
    "level": 0,
-   "seconds": 30.0,
+   "seconds": 23.9,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 420,
-    "dist": 207,
-    "sem": 50,
+    "dist": 206,
+    "sem": 49,
     "size": 1868
    }
   },
   "dc5c0": {
    "level": 0,
-   "seconds": 13.8,
+   "seconds": 11.3,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 158,
-    "dist": 87,
-    "sem": 7,
+    "dist": 84,
+    "sem": 4,
     "size": 2828
    }
   },
   "e01d0": {
    "level": 1,
-   "seconds": 22.1,
+   "seconds": 24.3,
    "solvable": true,
    "start_level": 1,
    "start": {
@@ -317,7 +317,7 @@
   },
   "e0c70": {
    "level": 0,
-   "seconds": 18.3,
+   "seconds": 22.0,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -329,19 +329,19 @@
   },
   "e0ef0": {
    "level": 1,
-   "seconds": 17.9,
+   "seconds": 21.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 305,
-    "dist": 279,
-    "sem": 42,
+    "dist": 278,
+    "sem": 39,
     "size": 1908
    }
   },
   "e24f0": {
    "level": 0,
-   "seconds": 20.0,
+   "seconds": 24.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -353,7 +353,7 @@
   },
   "efde0": {
    "level": 2,
-   "seconds": 28.7,
+   "seconds": 25.3,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -365,19 +365,19 @@
   },
   "f2360": {
    "level": 0,
-   "seconds": 18.6,
+   "seconds": 21.2,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 672,
-    "dist": 717,
-    "sem": 35,
+    "dist": 715,
+    "sem": 33,
     "size": 3244
    }
   },
   "f3010": {
    "level": 0,
-   "seconds": 18.4,
+   "seconds": 22.0,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -389,7 +389,7 @@
   },
   "f4800": {
    "level": 0,
-   "seconds": 18.7,
+   "seconds": 21.8,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -401,19 +401,19 @@
   },
   "f6d10": {
    "level": 0,
-   "seconds": 12.3,
+   "seconds": 8.3,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 534,
-    "dist": 65,
-    "sem": 19,
+    "dist": 63,
+    "sem": 17,
     "size": 2974
    }
   },
   "f8eb0": {
    "level": 0,
-   "seconds": 21.4,
+   "seconds": 22.2,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -425,55 +425,55 @@
   },
   "faa60": {
    "level": 0,
-   "seconds": 22.4,
+   "seconds": 23.5,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 1112,
-    "dist": 720,
-    "sem": 90,
+    "dist": 716,
+    "sem": 84,
     "size": 4812
    }
   },
   "104150": {
    "level": 0,
-   "seconds": 19.2,
+   "seconds": 22.9,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 734,
-    "dist": 569,
-    "sem": 28,
+    "dist": 566,
+    "sem": 19,
     "size": 5197
    }
   },
   "10b850": {
    "level": 0,
-   "seconds": 22.1,
+   "seconds": 21.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 748,
-    "dist": 724,
-    "sem": 69,
+    "dist": 722,
+    "sem": 67,
     "size": 4096
    }
   },
   "117dd0": {
    "level": 0,
-   "seconds": 47.3,
+   "seconds": 64.8,
    "solvable": true,
    "start_level": 2,
    "start": {
     "lock": 114,
-    "dist": 89,
-    "sem": 19,
+    "dist": 86,
+    "sem": 16,
     "size": 884
    }
   },
   "127400": {
    "level": 0,
-   "seconds": 6.8,
+   "seconds": 7.8,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -485,7 +485,7 @@
   },
   "12ce00": {
    "level": 0,
-   "seconds": 6.6,
+   "seconds": 8.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -497,67 +497,67 @@
   },
   "146a20": {
    "level": 0,
-   "seconds": 5.8,
+   "seconds": 7.6,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 34,
-    "dist": 5,
-    "sem": 3,
+    "dist": 4,
+    "sem": 2,
     "size": 141
    }
   },
   "146e30": {
    "level": 0,
-   "seconds": 8.0,
+   "seconds": 11.6,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 120,
-    "dist": 65,
-    "sem": 16,
+    "dist": 64,
+    "sem": 14,
     "size": 389
    }
   },
   "14f820": {
    "level": 0,
-   "seconds": 19.4,
+   "seconds": 29.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 649,
-    "dist": 542,
-    "sem": 72,
+    "dist": 538,
+    "sem": 69,
     "size": 2740
    }
   },
   "156090": {
    "level": 0,
-   "seconds": 10.8,
+   "seconds": 7.7,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 245,
-    "dist": 161,
-    "sem": 33,
+    "dist": 159,
+    "sem": 31,
     "size": 1098
    }
   },
   "16a8e0": {
    "level": 0,
-   "seconds": 13.8,
+   "seconds": 7.8,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 326,
-    "dist": 139,
-    "sem": 28,
+    "dist": 138,
+    "sem": 27,
     "size": 2896
    }
   },
   "171d90": {
    "level": 0,
-   "seconds": 6.3,
+   "seconds": 7.0,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -569,7 +569,7 @@
   },
   "17dd80": {
    "level": 2,
-   "seconds": 47.3,
+   "seconds": 60.3,
    "solvable": true,
    "start_level": 2,
    "start": {
@@ -581,19 +581,19 @@
   },
   "17e670": {
    "level": 2,
-   "seconds": 47.4,
+   "seconds": 53.2,
    "solvable": true,
    "start_level": 2,
    "start": {
     "lock": 363,
-    "dist": 243,
-    "sem": 24,
+    "dist": 242,
+    "sem": 20,
     "size": 1787
    }
   },
   "1822f0": {
    "level": 0,
-   "seconds": 6.1,
+   "seconds": 6.8,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -605,19 +605,19 @@
   },
   "184440": {
    "level": 2,
-   "seconds": 7.7,
+   "seconds": 7.9,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 973,
-    "dist": 963,
-    "sem": 87,
+    "dist": 960,
+    "sem": 84,
     "size": 4594
    }
   },
   "18ae80": {
    "level": 0,
-   "seconds": 8.7,
+   "seconds": 6.5,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -629,19 +629,19 @@
   },
   "195a40": {
    "level": 0,
-   "seconds": 6.2,
+   "seconds": 7.9,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 265,
-    "dist": 130,
-    "sem": 17,
+    "dist": 129,
+    "sem": 16,
     "size": 1100
    }
   },
   "1995a0": {
    "level": 0,
-   "seconds": 6.5,
+   "seconds": 7.2,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -653,7 +653,7 @@
   },
   "19c7e0": {
    "level": 0,
-   "seconds": 5.9,
+   "seconds": 6.7,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -665,19 +665,19 @@
   },
   "1ba090": {
    "level": 0,
-   "seconds": 15.1,
+   "seconds": 10.0,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 3,
-    "dist": 3,
-    "sem": 1,
+    "dist": 2,
+    "sem": 0,
     "size": 861
    }
   },
   "1ba8c0": {
    "level": 0,
-   "seconds": 8.8,
+   "seconds": 5.9,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -689,43 +689,43 @@
   },
   "1d24a0": {
    "level": 0,
-   "seconds": 7.8,
+   "seconds": 6.7,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 381,
-    "dist": 167,
-    "sem": 12,
+    "dist": 164,
+    "sem": 9,
     "size": 4262
    }
   },
   "1d96d0": {
    "level": 0,
-   "seconds": 18.5,
+   "seconds": 18.3,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 684,
     "dist": 371,
-    "sem": 39,
+    "sem": 36,
     "size": 3675
    }
   },
   "1e1a00": {
    "level": 0,
-   "seconds": 7.3,
+   "seconds": 7.6,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 59,
-    "dist": 15,
-    "sem": 6,
+    "dist": 13,
+    "sem": 4,
     "size": 974
    }
   },
   "1e55d0": {
    "level": 0,
-   "seconds": 30.6,
+   "seconds": 21.9,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -737,19 +737,19 @@
   },
   "1e5bb0": {
    "level": 1,
-   "seconds": 6.1,
+   "seconds": 6.5,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 75,
-    "dist": 59,
-    "sem": 10,
+    "dist": 58,
+    "sem": 9,
     "size": 1385
    }
   },
   "1eb8a0": {
    "level": 0,
-   "seconds": 11.0,
+   "seconds": 5.9,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -761,7 +761,7 @@
   },
   "1f0870": {
    "level": 0,
-   "seconds": 6.5,
+   "seconds": 6.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -773,19 +773,19 @@
   },
   "1f6090": {
    "level": 0,
-   "seconds": 31.1,
+   "seconds": 19.9,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 1320,
-    "dist": 632,
-    "sem": 53,
+    "dist": 627,
+    "sem": 48,
     "size": 7148
    }
   },
   "1fb510": {
    "level": 0,
-   "seconds": 17.7,
+   "seconds": 18.4,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -797,25 +797,25 @@
   },
   "1fc7e0": {
    "level": 1,
-   "seconds": 26.1,
+   "seconds": 20.9,
    "solvable": true,
    "start_level": 1,
    "start": {
     "lock": 1065,
-    "dist": 506,
-    "sem": 90,
+    "dist": 501,
+    "sem": 84,
     "size": 5112
    }
   },
   "1fe620": {
    "level": 0,
-   "seconds": 6.8,
+   "seconds": 6.4,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 373,
-    "dist": 326,
-    "sem": 26,
+    "dist": 323,
+    "sem": 22,
     "size": 1861
    }
   },
@@ -833,13 +833,13 @@
   },
   "21a250": {
    "level": 0,
-   "seconds": 7.2,
+   "seconds": 6.7,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 495,
-    "dist": 272,
-    "sem": 70,
+    "dist": 269,
+    "sem": 68,
     "size": 2504
    }
   },
@@ -850,14 +850,14 @@
    "start_level": 0,
    "start": {
     "lock": 534,
-    "dist": 414,
-    "sem": 142,
+    "dist": 462,
+    "sem": 137,
     "size": 1901
    }
   },
   "22c0d0": {
    "level": 0,
-   "seconds": 6.8,
+   "seconds": 5.5,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -869,7 +869,7 @@
   },
   "259430": {
    "level": 0,
-   "seconds": 10.6,
+   "seconds": 9.8,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -881,19 +881,19 @@
   },
   "260670": {
    "level": 1,
-   "seconds": 10.8,
+   "seconds": 10.7,
    "solvable": true,
    "start_level": 1,
    "start": {
     "lock": 257,
-    "dist": 149,
-    "sem": 33,
+    "dist": 143,
+    "sem": 27,
     "size": 3038
    }
   },
   "262ba0": {
    "level": 0,
-   "seconds": 10.5,
+   "seconds": 9.0,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -905,7 +905,7 @@
   },
   "2922b0": {
    "level": 2,
-   "seconds": 48.5,
+   "seconds": 48.0,
    "solvable": true,
    "start_level": 2,
    "start": {
@@ -917,7 +917,7 @@
   },
   "294380": {
    "level": 0,
-   "seconds": 17.5,
+   "seconds": 17.6,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -929,7 +929,7 @@
   },
   "297d30": {
    "level": 2,
-   "seconds": 46.8,
+   "seconds": 46.5,
    "solvable": true,
    "start_level": 2,
    "start": {
@@ -941,13 +941,13 @@
   },
   "298370": {
    "level": 0,
-   "seconds": 10.1,
+   "seconds": 8.5,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 442,
-    "dist": 351,
-    "sem": 43,
+    "dist": 349,
+    "sem": 41,
     "size": 2016
    }
   },
@@ -958,38 +958,38 @@
    "start_level": 0,
    "start": {
     "lock": 115,
-    "dist": 53,
-    "sem": 3,
+    "dist": 52,
+    "sem": 2,
     "size": 2825
    }
   },
   "2c0d60": {
    "level": 2,
-   "seconds": 7.1,
+   "seconds": 6.5,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 702,
-    "dist": 154,
-    "sem": 21,
+    "dist": 148,
+    "sem": 15,
     "size": 3727
    }
   },
   "2c41b0": {
    "level": 2,
-   "seconds": 6.9,
+   "seconds": 6.8,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 625,
-    "dist": 386,
-    "sem": 49,
+    "dist": 384,
+    "sem": 39,
     "size": 2986
    }
   },
   "2d6fe0": {
    "level": 0,
-   "seconds": 8.8,
+   "seconds": 2.3,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1001,7 +1001,7 @@
   },
   "2dc220": {
    "level": 0,
-   "seconds": 7.3,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1013,7 +1013,7 @@
   },
   "2dce60": {
    "level": 0,
-   "seconds": 5.0,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1025,19 +1025,19 @@
   },
   "2de1b0": {
    "level": 0,
-   "seconds": 11.9,
+   "seconds": 5.6,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 12,
-    "dist": 13,
-    "sem": 3,
+    "dist": 12,
+    "sem": 2,
     "size": 1435
    }
   },
   "2deb20": {
    "level": 0,
-   "seconds": 3.6,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1049,43 +1049,43 @@
   },
   "2e3370": {
    "level": 0,
-   "seconds": 4.3,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 7,
-    "dist": 8,
-    "sem": 1,
+    "dist": 7,
+    "sem": 0,
     "size": 1933
    }
   },
   "2e3d40": {
    "level": 0,
-   "seconds": 3.9,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 49,
-    "dist": 51,
-    "sem": 1,
+    "dist": 50,
+    "sem": 0,
     "size": 2334
    }
   },
   "2e4660": {
    "level": 0,
-   "seconds": 3.9,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 434,
-    "dist": 212,
-    "sem": 47,
+    "dist": 211,
+    "sem": 46,
     "size": 2321
    }
   },
   "2fd8d0": {
    "level": 0,
-   "seconds": 3.7,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1097,7 +1097,7 @@
   },
   "2fe550": {
    "level": 0,
-   "seconds": 4.2,
+   "seconds": 1.0,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1109,7 +1109,7 @@
   },
   "2ff8b0": {
    "level": 0,
-   "seconds": 5.3,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1121,7 +1121,7 @@
   },
   "303dd0": {
    "level": 0,
-   "seconds": 5.4,
+   "seconds": 1.2,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1133,7 +1133,7 @@
   },
   "3048a0": {
    "level": 0,
-   "seconds": 5.7,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1145,7 +1145,7 @@
   },
   "306580": {
    "level": 0,
-   "seconds": 10.8,
+   "seconds": 5.5,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1157,7 +1157,7 @@
   },
   "30e720": {
    "level": 0,
-   "seconds": 9.0,
+   "seconds": 2.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1169,19 +1169,19 @@
   },
   "30ed40": {
    "level": 0,
-   "seconds": 9.8,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 172,
     "dist": 125,
-    "sem": 21,
+    "sem": 20,
     "size": 761
    }
   },
   "318a90": {
    "level": 0,
-   "seconds": 11.1,
+   "seconds": 1.1,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1193,7 +1193,7 @@
   },
   "318c10": {
    "level": 0,
-   "seconds": 15.4,
+   "seconds": 1.3,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1205,7 +1205,7 @@
   },
   "31be80": {
    "level": 0,
-   "seconds": 21.7,
+   "seconds": 1.2,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1217,7 +1217,7 @@
   },
   "31c100": {
    "level": 0,
-   "seconds": 15.5,
+   "seconds": 2.5,
    "solvable": true,
    "start_level": 0,
    "start": {
@@ -1229,13 +1229,13 @@
   },
   "31c940": {
    "level": 0,
-   "seconds": 28.0,
+   "seconds": 5.7,
    "solvable": true,
    "start_level": 0,
    "start": {
     "lock": 2268,
-    "dist": 2621,
-    "sem": 310,
+    "dist": 2620,
+    "sem": 309,
     "size": 7549
    }
   }
