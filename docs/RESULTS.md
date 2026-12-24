@@ -1,5 +1,8 @@
 # Results
 
+**Withdrawn on 24 December 2026, being repeated.** Old working notes about the task's function were still in the workspace for four of the twelve functions
+(`0x19c7e0`, `0xd7b80`, `0xf8eb0`, `0x206090`). For `0x19c7e0` they describe the solution, so that function counts for no model. The table below is wrong until this note is gone.
+
 ## 24 December 2026: `lite`, `cold`, `core`
 
 Twelve functions, one attempt each, at most 60 builds and 30 minutes per attempt (the compiler's own time not counted). Every model ran at its maker's
