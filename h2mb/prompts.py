@@ -1,0 +1,85 @@
+"""What every model is told, word for word the same, and the tools it gets."""
+
+SYSTEM = '''You are an expert in x86 assembly, C++ and the code generation of Microsoft Visual C++ 7.1. You work alone on one task until it is
+solved or your budget is used up. Nobody answers questions. Work with the tools you are given; you have no others.'''
+
+TRACK = {
+    'cold': 'The function is missing from {source}. A comment marks its place and names its signature. Write it from the disassembly.',
+    'warm': 'The function is in {source}, marked "// @retail 0x{id}". It does the right thing or nearly so, but it does not compile to the retail '
+            'bytes. Repair it, or write it anew.'}
+
+TASK = '''# Task: match 0x{id}
+
+Write C++ that the original compiler turns into exactly the bytes of one function of a game from 2004. The program around it is already
+decompiled. {track}
+
+- Function: 0x{id}, {size} bytes in retail. File: {source}
+- Compiler: Visual C++ 7.1 (cl 13.10.3077). {ltcg}
+- The function's definition must follow a line of its own: // @retail 0x{id}
+- You may change any file under /work/src and /work/include, but no other function may stop matching.
+
+## How to work
+Your files are in /work. `asm` shows the retail code, `score` builds your version and measures it, `diff` shows both side by side. The game
+file, the compiler and other tools are out of reach on purpose. A build takes 5 to 30 seconds. When a score is 0 you have a MATCH: call submit.
+
+The score counts instructions that differ position by position. "aligned" and "operations" say more while you are far away: get the operations
+right first, then the order, then the registers.
+
+## What counts
+Only a byte for byte match solves the task. If you do not get there, the best version you ever built counts as partial progress. Do not use
+inline assembly, #pragma, volatile on globals, __declspec(noinline), dead stores, unused variables or tests that are always true
+to steer the compiler: such a match is reported as not clean.
+
+Budget: {builds} builds and {minutes} minutes, waiting for the compiler not counted.{full}'''
+
+FULL = '''
+
+## More tools
+/work/guides/RULES.md collects what is known about how this compiler decides. `backend` shows and forces its decisions: which value gets which
+register and why, and what the code would be if one decision fell the other way. Use forced decisions to find the cause; they cannot be part of a
+solution.'''
+
+
+def task_text(r):
+    ltcg = ('This file is compiled without link-time code generation.' if r.task['set'] == 'havok' else
+            'The whole program is compiled with link-time code generation (/GL, /LTCG): the code of a function depends on its callers and callees, '
+            'small functions are expanded in place, and internal functions may take arguments in registers.')
+    return TASK.format(id=r.task['id'], size=r.task['size'], source=r.cut.source, track=TRACK[r.track].format(source=r.cut.source, id=r.task['id']),
+                       ltcg=ltcg, builds=r.limits['builds'], minutes=r.limits['minutes'], full=FULL if r.toolset == 'full' else '')
+
+
+def _tool(name, description, required=(), **properties):
+    return dict(name=name, description=description, input_schema=dict(type='object', properties=properties, required=list(required)))
+
+
+S, N = dict(type='string'), dict(type='integer')
+
+CORE = [
+    _tool('task', 'The task text again.'),
+    _tool('asm', 'The retail disassembly of the task\'s function, with names for calls, globals and float constants; with an address, of another function.',
+          address=dict(type='string', description='hexadecimal address of another function (optional)')),
+    _tool('score', 'Builds the workspace as it is and measures the function. Shows compile errors. Costs one build.'),
+    _tool('diff', 'The last build side by side with retail. ! marks rows that differ, ~ rows that differ only in registers or stack slots.',
+          context=dict(type='integer', description='equal rows to show around a difference (3)'),
+          start=dict(type='string', description='first retail offset, such as 0x120'), end=dict(type='string', description='retail offset to stop at')),
+    _tool('try_files', 'Measures up to 60 whole versions of the task\'s source file in one call, for example written by a script to '
+          '/work/variants/. Costs one build each. The workspace\'s own file stays as it is.', ['files'],
+          files=dict(type='array', items=S, description='paths in /work')),
+    _tool('read_file', 'Reads a file of the workspace with line numbers.', ['path'], path=S, start=N, lines=N),
+    _tool('write_file', 'Writes a whole file.', ['path', 'text'], path=S, text=S),
+    _tool('edit_file', 'Replaces a text that stands exactly once in a file.', ['path', 'old', 'new'], path=S, old=S, new=S),
+    _tool('shell', 'Runs a bash command in /work, in a box without network: grep, sed, python3 and so on. The bench command there gives scripts the '
+          'referee\'s tools (bench score, bench try FILE...).', ['command'], command=S,
+          timeout=dict(type='integer', description='seconds, 120 if left out, at most 900')),
+    _tool('submit', 'Ends the run. Your best version counts.'),
+]
+FULL_TOOLS = [
+    _tool('backend', 'Looks into the compiler\'s back end for your current version. command: trace (register candidates, priorities and the order of '
+          'decisions), webs (where each value lives, retail against yours), whatif (tries single forced decisions and ranks them by the score), force '
+          '(builds with given decisions forced: options). Costs one build.', ['command'],
+          command=dict(type='string', enum=['trace', 'webs', 'whatif', 'force']), file=S, options=S),
+]
+
+
+def tool_list(toolset):
+    return CORE + (FULL_TOOLS if toolset == 'full' else [])

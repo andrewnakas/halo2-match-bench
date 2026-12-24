@@ -1,0 +1,1045 @@
+{
+ "final": "7b0b4a2f4",
+ "sets": {
+  "game": {
+   "before": "dcff5eefc",
+   "what": "2026-12-21, batch r1595: the last 82 game functions"
+  },
+  "havok": {
+   "before": "38800ec54",
+   "what": "the end of 2026-11-17: the last 21 Havok functions"
+  }
+ },
+ "tasks": [
+  {
+   "id": "1f5c0",
+   "va": "0001f5c0",
+   "set": "game",
+   "size": 1133,
+   "source": "src/unknown_01cf50.cpp",
+   "old_source": "src/unknown_01cf50.cpp",
+   "before": "dcff5eefc",
+   "history_score": 296
+  },
+  {
+   "id": "22cf0",
+   "va": "00022cf0",
+   "set": "game",
+   "size": 2122,
+   "source": "src/unknown_020560.cpp",
+   "old_source": "src/unknown_020560.cpp",
+   "before": "dcff5eefc",
+   "history_score": 417
+  },
+  {
+   "id": "32350",
+   "va": "00032350",
+   "set": "game",
+   "size": 1896,
+   "source": "src/unknown_0350e0.cpp",
+   "old_source": "src/unknown_0350e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 259
+  },
+  {
+   "id": "36b50",
+   "va": "00036b50",
+   "set": "game",
+   "size": 1014,
+   "source": "src/unknown_0350e0.cpp",
+   "old_source": "src/unknown_0350e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 242
+  },
+  {
+   "id": "37260",
+   "va": "00037260",
+   "set": "game",
+   "size": 2035,
+   "source": "src/unknown_0350e0.cpp",
+   "old_source": "src/unknown_0350e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 486
+  },
+  {
+   "id": "38450",
+   "va": "00038450",
+   "set": "game",
+   "size": 3483,
+   "source": "src/unknown_02b400.cpp",
+   "old_source": "src/unknown_02b400.cpp",
+   "before": "dcff5eefc",
+   "history_score": 822
+  },
+  {
+   "id": "47930",
+   "va": "00047930",
+   "set": "game",
+   "size": 1392,
+   "source": "src/unknown_01cf50.cpp",
+   "old_source": "src/unknown_01cf50.cpp",
+   "before": "dcff5eefc",
+   "history_score": 225
+  },
+  {
+   "id": "4a1e0",
+   "va": "0004a1e0",
+   "set": "game",
+   "size": 1438,
+   "source": "src/unknown_0350e0.cpp",
+   "old_source": "src/unknown_0350e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 196
+  },
+  {
+   "id": "4ac30",
+   "va": "0004ac30",
+   "set": "game",
+   "size": 1324,
+   "source": "src/unknown_0350e0.cpp",
+   "old_source": "src/unknown_0350e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 245
+  },
+  {
+   "id": "4e260",
+   "va": "0004e260",
+   "set": "game",
+   "size": 2406,
+   "source": "src/unknown_01cf50.cpp",
+   "old_source": "src/unknown_01cf50.cpp",
+   "before": "dcff5eefc",
+   "history_score": 129
+  },
+  {
+   "id": "4f7e0",
+   "va": "0004f7e0",
+   "set": "game",
+   "size": 1592,
+   "source": "src/unknown_01cf50.cpp",
+   "old_source": "src/unknown_01cf50.cpp",
+   "before": "dcff5eefc",
+   "history_score": 239
+  },
+  {
+   "id": "54590",
+   "va": "00054590",
+   "set": "game",
+   "size": 582,
+   "source": "src/network_voice.cpp",
+   "old_source": "src/network_voice.cpp",
+   "before": "dcff5eefc",
+   "history_score": 0
+  },
+  {
+   "id": "71730",
+   "va": "00071730",
+   "set": "game",
+   "size": 1589,
+   "source": "src/unknown_071730.cpp",
+   "old_source": "src/unknown_071730.cpp",
+   "before": "dcff5eefc",
+   "history_score": 317
+  },
+  {
+   "id": "74aa0",
+   "va": "00074aa0",
+   "set": "game",
+   "size": 2862,
+   "source": "src/unknown_072db0.cpp",
+   "old_source": "src/unknown_072db0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 633
+  },
+  {
+   "id": "7e210",
+   "va": "0007e210",
+   "set": "game",
+   "size": 2828,
+   "source": "src/unknown_07a9a0.cpp",
+   "old_source": "src/unknown_07a9a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 791
+  },
+  {
+   "id": "8c5f0",
+   "va": "0008c5f0",
+   "set": "game",
+   "size": 98,
+   "source": "src/unknown_08c5b0.cpp",
+   "old_source": "src/unknown_08c5b0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 4
+  },
+  {
+   "id": "bd090",
+   "va": "000bd090",
+   "set": "game",
+   "size": 1394,
+   "source": "src/unknown_0b7740.cpp",
+   "old_source": "src/unknown_0b7740.cpp",
+   "before": "dcff5eefc",
+   "history_score": 18
+  },
+  {
+   "id": "c1d90",
+   "va": "000c1d90",
+   "set": "game",
+   "size": 2840,
+   "source": "src/unknown_0bffa0.cpp",
+   "old_source": "src/unknown_0bffa0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 290
+  },
+  {
+   "id": "c2d00",
+   "va": "000c2d00",
+   "set": "game",
+   "size": 1027,
+   "source": "src/unknown_0bffa0.cpp",
+   "old_source": "src/unknown_0bffa0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 0
+  },
+  {
+   "id": "cd7b0",
+   "va": "000cd7b0",
+   "set": "game",
+   "size": 1785,
+   "source": "src/unit_object_type.cpp",
+   "old_source": "src/unit_object_type.cpp",
+   "before": "dcff5eefc",
+   "history_score": 476
+  },
+  {
+   "id": "d37f0",
+   "va": "000d37f0",
+   "set": "game",
+   "size": 2189,
+   "source": "src/unknown_0d0690.cpp",
+   "old_source": "src/unknown_0d0690.cpp",
+   "before": "dcff5eefc",
+   "history_score": 375
+  },
+  {
+   "id": "d4080",
+   "va": "000d4080",
+   "set": "game",
+   "size": 1870,
+   "source": "src/unknown_0d0690.cpp",
+   "old_source": "src/unknown_0d0690.cpp",
+   "before": "dcff5eefc",
+   "history_score": 204
+  },
+  {
+   "id": "d7b80",
+   "va": "000d7b80",
+   "set": "game",
+   "size": 1880,
+   "source": "src/damage.cpp",
+   "old_source": "src/damage.cpp",
+   "before": "dcff5eefc",
+   "history_score": 309
+  },
+  {
+   "id": "da110",
+   "va": "000da110",
+   "set": "game",
+   "size": 1868,
+   "source": "src/damage.cpp",
+   "old_source": "src/damage.cpp",
+   "before": "dcff5eefc",
+   "history_score": 420
+  },
+  {
+   "id": "dc5c0",
+   "va": "000dc5c0",
+   "set": "game",
+   "size": 2828,
+   "source": "src/bipeds.cpp",
+   "old_source": "src/bipeds.cpp",
+   "before": "dcff5eefc",
+   "history_score": 158
+  },
+  {
+   "id": "e01d0",
+   "va": "000e01d0",
+   "set": "game",
+   "size": 2712,
+   "source": "src/bipeds.cpp",
+   "old_source": "src/bipeds.cpp",
+   "before": "dcff5eefc",
+   "history_score": 408
+  },
+  {
+   "id": "e0c70",
+   "va": "000e0c70",
+   "set": "game",
+   "size": 245,
+   "source": "src/bipeds.cpp",
+   "old_source": "src/bipeds.cpp",
+   "before": "dcff5eefc",
+   "history_score": 63
+  },
+  {
+   "id": "e0ef0",
+   "va": "000e0ef0",
+   "set": "game",
+   "size": 1908,
+   "source": "src/bipeds.cpp",
+   "old_source": "src/bipeds.cpp",
+   "before": "dcff5eefc",
+   "history_score": 305
+  },
+  {
+   "id": "e24f0",
+   "va": "000e24f0",
+   "set": "game",
+   "size": 2190,
+   "source": "src/bipeds.cpp",
+   "old_source": "src/bipeds.cpp",
+   "before": "dcff5eefc",
+   "history_score": 474
+  },
+  {
+   "id": "efde0",
+   "va": "000efde0",
+   "set": "game",
+   "size": 2264,
+   "source": "src/vehicles.cpp",
+   "old_source": "src/vehicles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 561
+  },
+  {
+   "id": "f2360",
+   "va": "000f2360",
+   "set": "game",
+   "size": 3244,
+   "source": "src/vehicles.cpp",
+   "old_source": "src/vehicles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 672
+  },
+  {
+   "id": "f3010",
+   "va": "000f3010",
+   "set": "game",
+   "size": 4666,
+   "source": "src/vehicles.cpp",
+   "old_source": "src/vehicles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 942
+  },
+  {
+   "id": "f4800",
+   "va": "000f4800",
+   "set": "game",
+   "size": 5094,
+   "source": "src/vehicles.cpp",
+   "old_source": "src/vehicles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 948
+  },
+  {
+   "id": "f6d10",
+   "va": "000f6d10",
+   "set": "game",
+   "size": 2974,
+   "source": "src/vehicles.cpp",
+   "old_source": "src/vehicles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 534
+  },
+  {
+   "id": "f8eb0",
+   "va": "000f8eb0",
+   "set": "game",
+   "size": 4682,
+   "source": "src/projectiles.cpp",
+   "old_source": "src/projectiles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 976
+  },
+  {
+   "id": "faa60",
+   "va": "000faa60",
+   "set": "game",
+   "size": 4828,
+   "source": "src/projectiles.cpp",
+   "old_source": "src/projectiles.cpp",
+   "before": "dcff5eefc",
+   "history_score": 1112
+  },
+  {
+   "id": "104150",
+   "va": "00104150",
+   "set": "game",
+   "size": 5212,
+   "source": "src/weapons.cpp",
+   "old_source": "src/weapons.cpp",
+   "before": "dcff5eefc",
+   "history_score": 734
+  },
+  {
+   "id": "10b850",
+   "va": "0010b850",
+   "set": "game",
+   "size": 4096,
+   "source": "src/items.cpp",
+   "old_source": "src/items.cpp",
+   "before": "dcff5eefc",
+   "history_score": 748
+  },
+  {
+   "id": "117dd0",
+   "va": "00117dd0",
+   "set": "game",
+   "size": 880,
+   "source": "src/flexible_surface.cpp",
+   "old_source": "src/flexible_surface.cpp",
+   "before": "dcff5eefc",
+   "history_score": 114
+  },
+  {
+   "id": "127400",
+   "va": "00127400",
+   "set": "game",
+   "size": 2290,
+   "source": "src/unknown_124f90.cpp",
+   "old_source": "src/unknown_124f90.cpp",
+   "before": "dcff5eefc",
+   "history_score": 336
+  },
+  {
+   "id": "12ce00",
+   "va": "0012ce00",
+   "set": "game",
+   "size": 658,
+   "source": "src/unknown_12c0d0.cpp",
+   "old_source": "src/unknown_12c0d0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 153
+  },
+  {
+   "id": "146a20",
+   "va": "00146a20",
+   "set": "game",
+   "size": 146,
+   "source": "src/unknown_146a20.cpp",
+   "old_source": "src/unknown_146a20.cpp",
+   "before": "dcff5eefc",
+   "history_score": 34
+  },
+  {
+   "id": "146e30",
+   "va": "00146e30",
+   "set": "game",
+   "size": 411,
+   "source": "src/unknown_146a20.cpp",
+   "old_source": "src/unknown_146a20.cpp",
+   "before": "dcff5eefc",
+   "history_score": 120
+  },
+  {
+   "id": "14f820",
+   "va": "0014f820",
+   "set": "game",
+   "size": 2740,
+   "source": "src/unknown_14b560.cpp",
+   "old_source": "src/unknown_14b560.cpp",
+   "before": "dcff5eefc",
+   "history_score": 649
+  },
+  {
+   "id": "156090",
+   "va": "00156090",
+   "set": "game",
+   "size": 1098,
+   "source": "src/unknown_01e930.cpp",
+   "old_source": "src/unknown_01e930.cpp",
+   "before": "dcff5eefc",
+   "history_score": 245
+  },
+  {
+   "id": "16a8e0",
+   "va": "0016a8e0",
+   "set": "game",
+   "size": 2882,
+   "source": "src/unknown_1689b0.cpp",
+   "old_source": "src/unknown_1689b0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 326
+  },
+  {
+   "id": "171d90",
+   "va": "00171d90",
+   "set": "game",
+   "size": 1464,
+   "source": "src/unknown_170d70.cpp",
+   "old_source": "src/unknown_170d70.cpp",
+   "before": "dcff5eefc",
+   "history_score": 199
+  },
+  {
+   "id": "17dd80",
+   "va": "0017dd80",
+   "set": "game",
+   "size": 1799,
+   "source": "src/unknown_17d9a0.cpp",
+   "old_source": "src/unknown_17d9a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 296
+  },
+  {
+   "id": "17e670",
+   "va": "0017e670",
+   "set": "game",
+   "size": 1787,
+   "source": "src/unknown_17d9a0.cpp",
+   "old_source": "src/unknown_17d9a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 363
+  },
+  {
+   "id": "1822f0",
+   "va": "001822f0",
+   "set": "game",
+   "size": 1243,
+   "source": "src/unknown_181a10.cpp",
+   "old_source": "src/unknown_181a10.cpp",
+   "before": "dcff5eefc",
+   "history_score": 238
+  },
+  {
+   "id": "184440",
+   "va": "00184440",
+   "set": "game",
+   "size": 4590,
+   "source": "src/unknown_184440.cpp",
+   "old_source": "src/unknown_184440.cpp",
+   "before": "dcff5eefc",
+   "history_score": 973
+  },
+  {
+   "id": "18ae80",
+   "va": "0018ae80",
+   "set": "game",
+   "size": 3327,
+   "source": "src/sound_looping_paths.cpp",
+   "old_source": "src/sound_looping_paths.cpp",
+   "before": "dcff5eefc",
+   "history_score": 302
+  },
+  {
+   "id": "195a40",
+   "va": "00195a40",
+   "set": "game",
+   "size": 1100,
+   "source": "src/unknown_1967d0.cpp",
+   "old_source": "src/unknown_1967d0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 265
+  },
+  {
+   "id": "1995a0",
+   "va": "001995a0",
+   "set": "game",
+   "size": 407,
+   "source": "src/unknown_199560.cpp",
+   "old_source": "src/unknown_199560.cpp",
+   "before": "dcff5eefc",
+   "history_score": 51
+  },
+  {
+   "id": "19c7e0",
+   "va": "0019c7e0",
+   "set": "game",
+   "size": 393,
+   "source": "src/unknown_19c1d0.cpp",
+   "old_source": "src/unknown_19c1d0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 65
+  },
+  {
+   "id": "1ba090",
+   "va": "001ba090",
+   "set": "game",
+   "size": 861,
+   "source": "src/unknown_1b8c80.cpp",
+   "old_source": "src/unknown_1b8c80.cpp",
+   "before": "dcff5eefc",
+   "history_score": 3
+  },
+  {
+   "id": "1ba8c0",
+   "va": "001ba8c0",
+   "set": "game",
+   "size": 205,
+   "source": "src/unknown_1b8c80.cpp",
+   "old_source": "src/unknown_1b8c80.cpp",
+   "before": "dcff5eefc",
+   "history_score": 6
+  },
+  {
+   "id": "1d24a0",
+   "va": "001d24a0",
+   "set": "game",
+   "size": 4259,
+   "source": "src/unknown_1d24a0.cpp",
+   "old_source": "src/unknown_1d24a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 381
+  },
+  {
+   "id": "1d96d0",
+   "va": "001d96d0",
+   "set": "game",
+   "size": 3691,
+   "source": "src/unknown_1d96d0.cpp",
+   "old_source": "src/unknown_1d96d0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 684
+  },
+  {
+   "id": "1e1a00",
+   "va": "001e1a00",
+   "set": "game",
+   "size": 980,
+   "source": "src/unknown_1e1f20.cpp",
+   "old_source": "src/unknown_1e1f20.cpp",
+   "before": "dcff5eefc",
+   "history_score": 59
+  },
+  {
+   "id": "1e55d0",
+   "va": "001e55d0",
+   "set": "game",
+   "size": 1164,
+   "source": "src/unknown_1e55d0.cpp",
+   "old_source": "src/unknown_1e55d0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 262
+  },
+  {
+   "id": "1e5bb0",
+   "va": "001e5bb0",
+   "set": "game",
+   "size": 1382,
+   "source": "src/unknown_1e67a0.cpp",
+   "old_source": "src/unknown_1e67a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 75
+  },
+  {
+   "id": "1eb8a0",
+   "va": "001eb8a0",
+   "set": "game",
+   "size": 2881,
+   "source": "src/unknown_1eb8a0.cpp",
+   "old_source": "src/unknown_1eb8a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 567
+  },
+  {
+   "id": "1f0870",
+   "va": "001f0870",
+   "set": "game",
+   "size": 3047,
+   "source": "src/unknown_1f03e0.cpp",
+   "old_source": "src/unknown_1f03e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 110
+  },
+  {
+   "id": "1f6090",
+   "va": "001f6090",
+   "set": "game",
+   "size": 7132,
+   "source": "src/unknown_1f6090.cpp",
+   "old_source": "src/unknown_1f6090.cpp",
+   "before": "dcff5eefc",
+   "history_score": 1320
+  },
+  {
+   "id": "1fb510",
+   "va": "001fb510",
+   "set": "game",
+   "size": 473,
+   "source": "src/unknown_1fb350.cpp",
+   "old_source": "src/unknown_1fb350.cpp",
+   "before": "dcff5eefc",
+   "history_score": 122
+  },
+  {
+   "id": "1fc7e0",
+   "va": "001fc7e0",
+   "set": "game",
+   "size": 5128,
+   "source": "src/unknown_1fc7e0.cpp",
+   "old_source": "src/unknown_1fc7e0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 1065
+  },
+  {
+   "id": "1fe620",
+   "va": "001fe620",
+   "set": "game",
+   "size": 1861,
+   "source": "src/unknown_1fe620.cpp",
+   "old_source": "src/unknown_1fe620.cpp",
+   "before": "dcff5eefc",
+   "history_score": 373
+  },
+  {
+   "id": "206090",
+   "va": "00206090",
+   "set": "game",
+   "size": 6238,
+   "source": "src/unknown_206090.cpp",
+   "old_source": "src/unknown_206090.cpp",
+   "before": "dcff5eefc",
+   "history_score": 1291
+  },
+  {
+   "id": "21a250",
+   "va": "0021a250",
+   "set": "game",
+   "size": 2518,
+   "source": "src/unknown_12a1b0.cpp",
+   "old_source": "src/unknown_12a1b0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 495
+  },
+  {
+   "id": "21fa80",
+   "va": "0021fa80",
+   "set": "game",
+   "size": 1901,
+   "source": "src/unknown_21fa80.cpp",
+   "old_source": "src/unknown_21fa80.cpp",
+   "before": "dcff5eefc",
+   "history_score": 534
+  },
+  {
+   "id": "22c0d0",
+   "va": "0022c0d0",
+   "set": "game",
+   "size": 424,
+   "source": "src/unknown_22c0a0.cpp",
+   "old_source": "src/unknown_22c0a0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 125
+  },
+  {
+   "id": "259430",
+   "va": "00259430",
+   "set": "game",
+   "size": 2396,
+   "source": "src/unknown_257d00.cpp",
+   "old_source": "src/unknown_257d00.cpp",
+   "before": "dcff5eefc",
+   "history_score": 399
+  },
+  {
+   "id": "260670",
+   "va": "00260670",
+   "set": "game",
+   "size": 3077,
+   "source": "src/unknown_260670.cpp",
+   "old_source": "src/unknown_260670.cpp",
+   "before": "dcff5eefc",
+   "history_score": 257
+  },
+  {
+   "id": "262ba0",
+   "va": "00262ba0",
+   "set": "game",
+   "size": 1616,
+   "source": "src/unknown_264330.cpp",
+   "old_source": "src/unknown_264330.cpp",
+   "before": "dcff5eefc",
+   "history_score": 338
+  },
+  {
+   "id": "2922b0",
+   "va": "002922b0",
+   "set": "game",
+   "size": 2886,
+   "source": "src/unknown_2922b0.cpp",
+   "old_source": "src/unknown_2922b0.cpp",
+   "before": "dcff5eefc",
+   "history_score": 219
+  },
+  {
+   "id": "294380",
+   "va": "00294380",
+   "set": "game",
+   "size": 3716,
+   "source": "src/unknown_294380.cpp",
+   "old_source": "src/unknown_294380.cpp",
+   "before": "dcff5eefc",
+   "history_score": 164
+  },
+  {
+   "id": "297d30",
+   "va": "00297d30",
+   "set": "game",
+   "size": 924,
+   "source": "src/unknown_050650.cpp",
+   "old_source": "src/unknown_050650.cpp",
+   "before": "dcff5eefc",
+   "history_score": 4
+  },
+  {
+   "id": "298370",
+   "va": "00298370",
+   "set": "game",
+   "size": 2020,
+   "source": "src/unknown_050650.cpp",
+   "old_source": "src/unknown_050650.cpp",
+   "before": "dcff5eefc",
+   "history_score": 442
+  },
+  {
+   "id": "29cbb0",
+   "va": "0029cbb0",
+   "set": "game",
+   "size": 2825,
+   "source": "src/unknown_29c860.cpp",
+   "old_source": "src/unknown_29c860.cpp",
+   "before": "dcff5eefc",
+   "history_score": 115
+  },
+  {
+   "id": "2c0d60",
+   "va": "002c0d60",
+   "set": "game",
+   "size": 3731,
+   "source": "src/unknown_2c0d00.cpp",
+   "old_source": "src/unknown_2c0d00.cpp",
+   "before": "dcff5eefc",
+   "history_score": 702
+  },
+  {
+   "id": "2c41b0",
+   "va": "002c41b0",
+   "set": "game",
+   "size": 2986,
+   "source": "src/unknown_2c3550.cpp",
+   "old_source": "src/unknown_2c3550.cpp",
+   "before": "dcff5eefc",
+   "history_score": 625
+  },
+  {
+   "id": "2d6fe0",
+   "va": "002d6fe0",
+   "set": "havok",
+   "size": 63,
+   "source": "src/service_lifecycle_2d6fe0.cpp",
+   "old_source": "src/service_lifecycle_2d6fe0.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2dc220",
+   "va": "002dc220",
+   "set": "havok",
+   "size": 3124,
+   "source": "src/unknown_2dc220.cpp",
+   "old_source": "src/unknown_2dc220.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2dce60",
+   "va": "002dce60",
+   "set": "havok",
+   "size": 2768,
+   "source": "src/unknown_2dc220.cpp",
+   "old_source": "src/unknown_2dc220.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2de1b0",
+   "va": "002de1b0",
+   "set": "havok",
+   "size": 1435,
+   "source": "src/unknown_2dddf0.cpp",
+   "old_source": "src/unknown_2dddf0.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2deb20",
+   "va": "002deb20",
+   "set": "havok",
+   "size": 336,
+   "source": "src/unknown_2de890.cpp",
+   "old_source": "src/unknown_2de890.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2e3370",
+   "va": "002e3370",
+   "set": "havok",
+   "size": 1933,
+   "source": "src/unknown_2dfec0.cpp",
+   "old_source": "src/unknown_2e3370.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2e3d40",
+   "va": "002e3d40",
+   "set": "havok",
+   "size": 2334,
+   "source": "src/unknown_2e3d40.cpp",
+   "old_source": "src/unknown_2e3d40.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2e4660",
+   "va": "002e4660",
+   "set": "havok",
+   "size": 2305,
+   "source": "src/unknown_2e3d40.cpp",
+   "old_source": "src/unknown_2e3d40.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2fd8d0",
+   "va": "002fd8d0",
+   "set": "havok",
+   "size": 456,
+   "source": "src/unknown_2fd8d0.cpp",
+   "old_source": "src/unknown_2fd8d0.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2fe550",
+   "va": "002fe550",
+   "set": "havok",
+   "size": 381,
+   "source": "src/unknown_2fe550.cpp",
+   "old_source": "src/unknown_2fe550.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "2ff8b0",
+   "va": "002ff8b0",
+   "set": "havok",
+   "size": 1756,
+   "source": "src/unknown_2ff8b0.cpp",
+   "old_source": "src/unknown_2ff8b0.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "303dd0",
+   "va": "00303dd0",
+   "set": "havok",
+   "size": 2753,
+   "source": "src/unknown_303110.cpp",
+   "old_source": "src/unknown_303110.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "3048a0",
+   "va": "003048a0",
+   "set": "havok",
+   "size": 3573,
+   "source": "src/unknown_303110.cpp",
+   "old_source": "src/unknown_303110.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "306580",
+   "va": "00306580",
+   "set": "havok",
+   "size": 1551,
+   "source": "src/unknown_306400.cpp",
+   "old_source": "src/unknown_306400.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "30e720",
+   "va": "0030e720",
+   "set": "havok",
+   "size": 1563,
+   "source": "src/unknown_30e720.cpp",
+   "old_source": "src/unknown_30e720.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "30ed40",
+   "va": "0030ed40",
+   "set": "havok",
+   "size": 746,
+   "source": "src/unknown_30ed40.cpp",
+   "old_source": "src/unknown_30ed40.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "318a90",
+   "va": "00318a90",
+   "set": "havok",
+   "size": 255,
+   "source": "src/unknown_318a90.cpp",
+   "old_source": "src/unknown_318a90.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "318c10",
+   "va": "00318c10",
+   "set": "havok",
+   "size": 581,
+   "source": "src/unknown_318c10.cpp",
+   "old_source": "src/unknown_318c10.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "31be80",
+   "va": "0031be80",
+   "set": "havok",
+   "size": 377,
+   "source": "src/unknown_31be80.cpp",
+   "old_source": "src/unknown_31be80.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "31c100",
+   "va": "0031c100",
+   "set": "havok",
+   "size": 925,
+   "source": "src/unknown_31c100.cpp",
+   "old_source": "src/unknown_31c100.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  },
+  {
+   "id": "31c940",
+   "va": "0031c940",
+   "set": "havok",
+   "size": 7669,
+   "source": "src/unknown_31c940.cpp",
+   "old_source": "src/unknown_31c940.cpp",
+   "before": "38800ec54",
+   "history_score": null
+  }
+ ]
+}

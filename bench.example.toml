@@ -1,0 +1,35 @@
+# Copy to bench.toml and fill in. Nothing here is ever sent anywhere.
+
+[project]
+repo = "~/halo2-decompiled"             # a full clone of https://github.com/kirklandsig/halo2-decompiled
+python = "~/halo2-decompiled/.venv/bin/python"   # one with capstone
+
+[toolchain]
+xdk_dir = "~/xdk/xbox"                  # the folder with bin/, include/ and lib/ that the project's README asks for
+retail_xbe = "~/halo2/default.xbe"      # from your own copy of the game
+# Without the Xbox SDK: a folder with Visual C++ 7.1 and headers of your own. Then a few tasks cannot be checked.
+# substitute = true
+# d3d_sources = ["~/my-standins/d3d"]
+# pin_sources = []
+
+[run]
+jobs = 2                                # sources compiled at once for a score
+full_jobs = 4                           # and for a build of the whole game
+# wrapper = "nice -n 10"                # put in front of every compiler job, for example a queue
+# state = "~/h2mb/state"                # reference trees, 200 MB each
+# runs = "~/h2mb/runs"                  # results and transcripts
+
+[tools]                                 # only for --tools full
+# h2m = "~/h2m-backend-tools/h2m.py"
+
+[models.gpt]                            # any chat completions service; then: python -m h2mb run gpt lite
+runner = "api"
+base_url = "https://api.openai.com/v1"
+key_env = "OPENAI_API_KEY"
+model = "MODEL NAME"
+
+[models.local]                          # a local server: Ollama, vLLM, LM Studio, llama.cpp
+runner = "api"
+base_url = "http://127.0.0.1:11434/v1"
+key_env = ""
+model = "MODEL NAME"

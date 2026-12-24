@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+"""The referee's tools for scripts inside the box:  bench score | bench diff | bench try a.cpp b.cpp | bench asm [ADDRESS]"""
+import json, socket, sys
+
+USE = 'bench task | asm [ADDRESS] | score | diff | try FILE... | budget   (the same tools as the ones you call directly)'
+a = sys.argv[1:]
+if not a or a[0] not in ('task', 'asm', 'score', 'diff', 'try', 'budget'):
+    sys.exit(USE)
+args = {}
+if a[0] == 'asm' and len(a) > 1:
+    args = {'address': a[1]}
+if a[0] == 'try':
+    args = {'files': a[1:]}
+s = socket.socket(socket.AF_UNIX)
+s.connect('/run/bench.sock')
+s.sendall((json.dumps({'tool': {'try': 'try_files'}.get(a[0], a[0]), 'args': args}) + '\n').encode())
+f = s.makefile('r')
+r = json.loads(f.readline())
+print(r['text'])
+sys.exit(0 if r.get('ok') else 1)

@@ -1,0 +1,403 @@
+{
+ "toolchain": "substitute",
+ "tasks": {
+  "1f5c0": {
+   "level": 0,
+   "seconds": 8.8,
+   "solvable": true,
+   "start": {
+    "lock": 296,
+    "dist": 288,
+    "sem": 71,
+    "size": 1108
+   }
+  },
+  "22cf0": {
+   "level": 1,
+   "seconds": 10.7,
+   "solvable": true,
+   "start": {
+    "lock": 417,
+    "dist": 274,
+    "sem": 35,
+    "size": 2094
+   }
+  },
+  "32350": {
+   "level": 0,
+   "seconds": 13.2,
+   "solvable": true,
+   "start": {
+    "lock": 259,
+    "dist": 214,
+    "sem": 82,
+    "size": 1886
+   }
+  },
+  "36b50": {
+   "level": 0,
+   "seconds": 8.7,
+   "solvable": true,
+   "start": {
+    "lock": 242,
+    "dist": 176,
+    "sem": 36,
+    "size": 1016
+   }
+  },
+  "37260": {
+   "level": 0,
+   "seconds": 7.0,
+   "solvable": true,
+   "start": {
+    "lock": 486,
+    "dist": 505,
+    "sem": 122,
+    "size": 2036
+   }
+  },
+  "38450": {
+   "level": 0,
+   "seconds": 7.4,
+   "solvable": true,
+   "start": {
+    "lock": 822,
+    "dist": 786,
+    "sem": 217,
+    "size": 3483
+   }
+  },
+  "47930": {
+   "level": 2,
+   "seconds": 45.4,
+   "solvable": false,
+   "solution_score": 218,
+   "start": {
+    "lock": 225,
+    "dist": 179,
+    "sem": 112,
+    "size": 1413
+   }
+  },
+  "4a1e0": {
+   "level": 0,
+   "seconds": 8.3,
+   "solvable": true,
+   "start": {
+    "lock": 196,
+    "dist": 253,
+    "sem": 94,
+    "size": 1415
+   }
+  },
+  "4ac30": {
+   "level": 0,
+   "seconds": 6.5,
+   "solvable": true,
+   "start": {
+    "lock": 245,
+    "dist": 129,
+    "sem": 22,
+    "size": 1324
+   }
+  },
+  "4e260": {
+   "level": 2,
+   "seconds": 46.4,
+   "solvable": false,
+   "solution_score": 4,
+   "start": {
+    "lock": 129,
+    "dist": 52,
+    "sem": 45,
+    "size": 2406
+   }
+  },
+  "4f7e0": {
+   "level": 0,
+   "seconds": 7.7,
+   "solvable": true,
+   "start": {
+    "lock": 239,
+    "dist": 97,
+    "sem": 34,
+    "size": 1603
+   }
+  },
+  "54590": {
+   "level": 0,
+   "seconds": 5.7,
+   "solvable": true,
+   "start": {
+    "lock": 2,
+    "dist": 5,
+    "sem": 3,
+    "size": 582
+   }
+  },
+  "71730": {
+   "level": 0,
+   "seconds": 7.5,
+   "solvable": true,
+   "start": {
+    "lock": 317,
+    "dist": 190,
+    "sem": 34,
+    "size": 1597
+   }
+  },
+  "74aa0": {
+   "level": 0,
+   "seconds": 8.2,
+   "solvable": true,
+   "start": {
+    "lock": 633,
+    "dist": 403,
+    "sem": 62,
+    "size": 2862
+   }
+  },
+  "7e210": {
+   "level": 0,
+   "seconds": 7.7,
+   "solvable": true,
+   "start": {
+    "lock": 791,
+    "dist": 896,
+    "sem": 162,
+    "size": 2808
+   }
+  },
+  "8c5f0": {
+   "level": 0,
+   "seconds": 5.8,
+   "solvable": true,
+   "start": {
+    "lock": 4,
+    "dist": 4,
+    "sem": 0,
+    "size": 98
+   }
+  },
+  "bd090": {
+   "level": 0,
+   "seconds": 11.5,
+   "solvable": true,
+   "start": {
+    "lock": 18,
+    "dist": 14,
+    "sem": 7,
+    "size": 1394
+   }
+  },
+  "c1d90": {
+   "level": 0,
+   "seconds": 9.0,
+   "solvable": true,
+   "start": {
+    "lock": 290,
+    "dist": 276,
+    "sem": 24,
+    "size": 2830
+   }
+  },
+  "c2d00": {
+   "level": 0,
+   "seconds": 13.8,
+   "solvable": true,
+   "start": {
+    "lock": 0,
+    "dist": 0,
+    "sem": 0,
+    "size": 1027
+   }
+  },
+  "cd7b0": {
+   "level": 1,
+   "seconds": 23.7,
+   "solvable": true,
+   "start": {
+    "lock": 476,
+    "dist": 361,
+    "sem": 40,
+    "size": 1799
+   }
+  },
+  "d37f0": {
+   "level": 2,
+   "seconds": 66.6,
+   "solvable": true,
+   "start": {
+    "lock": 375,
+    "dist": 300,
+    "sem": 43,
+    "size": 2172
+   }
+  },
+  "d4080": {
+   "level": 2,
+   "seconds": 46.4,
+   "solvable": true,
+   "start": {
+    "lock": 204,
+    "dist": 195,
+    "sem": 34,
+    "size": 1870
+   }
+  },
+  "d7b80": {
+   "level": 0,
+   "seconds": 20.2,
+   "solvable": true,
+   "start": {
+    "lock": 309,
+    "dist": 95,
+    "sem": 11,
+    "size": 1885
+   }
+  },
+  "da110": {
+   "level": 0,
+   "seconds": 23.2,
+   "solvable": true,
+   "start": {
+    "lock": 420,
+    "dist": 217,
+    "sem": 59,
+    "size": 1868
+   }
+  },
+  "dc5c0": {
+   "level": 0,
+   "seconds": 13.6,
+   "solvable": true,
+   "start": {
+    "lock": 158,
+    "dist": 110,
+    "sem": 31,
+    "size": 2828
+   }
+  },
+  "e01d0": {
+   "level": 1,
+   "seconds": 29.5,
+   "solvable": true,
+   "start": {
+    "lock": 408,
+    "dist": 349,
+    "sem": 45,
+    "size": 2722
+   }
+  },
+  "e0c70": {
+   "level": 0,
+   "seconds": 27.6,
+   "solvable": true,
+   "start": {
+    "lock": 63,
+    "dist": 33,
+    "sem": 13,
+    "size": 245
+   }
+  },
+  "e0ef0": {
+   "level": 1,
+   "seconds": 34.9,
+   "solvable": true,
+   "start": {
+    "lock": 305,
+    "dist": 308,
+    "sem": 51,
+    "size": 1908
+   }
+  },
+  "e24f0": {
+   "level": 0,
+   "seconds": 28.2,
+   "solvable": true,
+   "start": {
+    "lock": 474,
+    "dist": 193,
+    "sem": 44,
+    "size": 2254
+   }
+  },
+  "efde0": {
+   "level": 2,
+   "seconds": 91.6,
+   "solvable": true,
+   "start": {
+    "lock": 561,
+    "dist": 353,
+    "sem": 81,
+    "size": 2264
+   }
+  },
+  "f2360": {
+   "level": 0,
+   "seconds": 18.5,
+   "solvable": true,
+   "start": {
+    "lock": 672,
+    "dist": 729,
+    "sem": 60,
+    "size": 3244
+   }
+  },
+  "f3010": {
+   "level": 0,
+   "seconds": 17.8,
+   "solvable": true,
+   "start": {
+    "lock": 942,
+    "dist": 937,
+    "sem": 139,
+    "size": 4698
+   }
+  },
+  "f4800": {
+   "level": 0,
+   "seconds": 21.2,
+   "solvable": true,
+   "start": {
+    "lock": 948,
+    "dist": 1040,
+    "sem": 86,
+    "size": 5094
+   }
+  },
+  "f6d10": {
+   "level": 0,
+   "seconds": 6.1,
+   "solvable": true,
+   "start": {
+    "lock": 534,
+    "dist": 74,
+    "sem": 31,
+    "size": 2974
+   }
+  },
+  "f8eb0": {
+   "level": 0,
+   "seconds": 19.2,
+   "solvable": true,
+   "start": {
+    "lock": 976,
+    "dist": 825,
+    "sem": 88,
+    "size": 4682
+   }
+  },
+  "faa60": {
+   "level": 0,
+   "seconds": 18.8,
+   "solvable": true,
+   "start": {
+    "lock": 1112,
+    "dist": 757,
+    "sem": 135,
+    "size": 4812
+   }
+  }
+ }
+}

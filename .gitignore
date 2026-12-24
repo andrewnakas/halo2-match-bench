@@ -1,0 +1,15 @@
+state/
+runs/
+bench.toml
+__pycache__/
+*.pyc
+.pytest_cache/
+# never commit game files, SDK files, compilers or objects
+*.xbe
+*.iso
+*.exe
+*.dll
+*.lib
+*.obj
+*.o
+*.img
