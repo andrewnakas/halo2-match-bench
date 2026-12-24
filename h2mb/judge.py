@@ -103,7 +103,6 @@ def run(spec, va, jobs=2, level=0):
             except Exception:
                 return None
         return at
-    theirs = listing.rows(retail.read(va, size), va, name, lambda v, _: lowest <= v < highest, constant(retail.read))
     ours, symbol = seen['ours'], seen['symbol']
     code, masked = ours.code(symbol)
     start = ours.linkmap.extent(symbol)[0]
@@ -127,9 +126,9 @@ def run(spec, va, jobs=2, level=0):
             return plain, True
         return plain + ('+%#x' % rest if rest else ''), False
 
-    def is_field(value, off):
-        return any(k in masked for k in range(off, off + 11)) and (value >= 0x1000)
-    mine = listing.rows(code, start, our_name, is_field, constant(ours.image.read))
+    mine = listing.rows(code, start, our_name, listing.fields(code, masked), constant(ours.image.read))
+    numbers = listing.numbers(mine)                       # retail does not say what is an address: a number of ours is none there either
+    theirs = listing.rows(retail.read(va, size), va, name, lambda v, _: lowest <= v < highest and v not in numbers, constant(retail.read))
     match = entry['first_difference'] is None
     dist, sem = (0, 0) if match else listing.measure(mine, theirs)
     pack = lambda rs: [[r.offset, r.text, r.exact, r.loose] for r in rs]

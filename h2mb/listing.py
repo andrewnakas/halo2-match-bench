@@ -75,6 +75,19 @@ def rows(code, va, name_of, is_address, float_at=None):
     return out
 
 
+def fields(code, relocated):
+    """Tells the addresses in a linked function from its numbers: an address is a value whose four bytes the linker wrote."""
+    def is_address(value, off):
+        return any(k in relocated and int.from_bytes(code[k:k + 4], 'little') == value for k in range(off, off + 11))
+    return is_address
+
+
+def numbers(rows):
+    """The plain numbers of a listing, whatever stands beside them."""
+    return {int(x, 16) for r in rows for x in re.findall(r'(?<![\w+])0x[0-9a-f]+\b', r.exact)} | {
+        int(x, 16) for r in rows for x in re.findall(r'\[[^]]*?[+] (0x[0-9a-f]+)', r.exact)}
+
+
 def measure(ours, retail):
     """dist: rows that differ once the two listings are aligned. sem: operations that one side has and the other lacks,
     whatever registers and stack slots they use. Both are 0 for the same instructions."""

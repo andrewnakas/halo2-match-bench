@@ -39,3 +39,14 @@ def test_jump_tables_are_data():
     assert [r.text for r in a][1:] == ['ret', 'dd +0x7', 'dd +0x0', 'db 0x1']
     b = rows('90 ff 24 85 09 10 00 00 c3 08 10 00 00 01 10 00 00 01', {})
     assert listing.measure(a, b)[0] == 1                              # only the nop: the entries moved with the code
+
+
+def test_a_number_that_looks_like_an_address():
+    code = bytes.fromhex('c7 05 00 00 40 00 00 50 41 00 8d b0 40 50 41 00 c3')   # mov [0x400000], 0x415000; lea esi, [eax + 0x415040]; ret
+    name = lambda v: ('g_%x' % v, False)
+    ours = listing.rows(code, 0x1000, name, listing.fields(code, {2, 3, 4, 5}))
+    assert 'g_400000' in ours[0].text and '0x415000' in ours[0].text and '0x415040' in ours[1].text
+    assert listing.numbers(ours) == {0x415000, 0x415040}
+    guess = lambda v, _: v >= 0x400000
+    assert listing.measure(ours, listing.rows(code, 0x1000, name, guess))[0] == 2
+    assert listing.measure(ours, listing.rows(code, 0x1000, name, lambda v, o: guess(v, o) and v not in listing.numbers(ours))) == (0, 0)

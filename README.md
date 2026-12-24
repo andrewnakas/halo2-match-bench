@@ -18,7 +18,7 @@ compiler's own time does not count, so a slow machine or a slow function costs t
 
 | Track | What the model starts from |
 | --- | --- |
-| `cold` | the finished source without the function: write it from the disassembly |
+| `cold` | the finished source without the function: write it from the disassembly. Shared classes found in the endgame are there, so some are easier than in history |
 | `warm` | the whole source as it stood when the endgame began, with the old, wrong version of the function: repair it or write it anew |
 
 | Tools | What the model may use |
@@ -34,6 +34,18 @@ Running a model on both tool sets shows what the tools are worth to it.
 - **clean**: solved without a form that only steers the compiler, by the project's own rules.
 - **progress**: for what was not solved, the share of the way that was covered.
 - builds, minutes and tokens per solved function.
+
+## First results
+
+`lite` (12 functions), `cold`, `core`, one attempt each with 60 builds and 30 minutes, 24 December 2026:
+
+| Model | Solved | Progress | Output tokens |
+| --- | ---: | ---: | ---: |
+| Claude Opus 5.6 | 3 of 12 | 86% | 379,295 |
+| Claude Opus 5.5 | 2 of 12 | 81% | 455,113 |
+| GPT-6.1-Sol (low effort, its default) | 2 of 12 | 81% | 222,569 |
+
+This is a first look, not a ranking. [All numbers and their limits](docs/RESULTS.md).
 
 ## Why the result can be trusted
 
