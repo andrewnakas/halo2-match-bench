@@ -218,8 +218,15 @@ class Referee:
                                        if r['ok'] else 'not built: ' + (r['errors'] or ['?'])[0][:110]))
             if r['ok']:
                 self.last = r
+            elif self._pointless(r['errors']):
+                table.append('Stopped: this error came twice in a row, so the script that wrote the files is wrong. The rest was not built. The error in full:\n' + '\n'.join(r['errors'][:4]))
+                break
         self.tree.put(self.cut.source, own)
         return '\n'.join(table) + '\n(diff shows the last one)\n' + self.budget()
+
+    def _pointless(self, errors):
+        """Whether to stop a series of files that do not compile. Only the expert toolset does."""
+        return False
 
     def path(self, name):
         p = os.path.normpath(os.path.join(self.work, str(name).removeprefix('/work/').lstrip('/')))

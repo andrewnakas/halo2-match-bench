@@ -151,3 +151,12 @@ def test_ideas_are_checked_and_combined(run, monkeypatch):
     text = r.call('search', dict(ideas=[dict(old='(x + 1)', new='(1 + x)'), dict(old='zzz', new='y')]))[1]
     assert got == [[('(x + 1)', '(1 + x)')]] and 'Not used' in text
     assert 'Give it ideas' in r.call('search')[1]
+
+
+def test_a_series_that_does_not_compile_is_stopped(run):
+    r = run(builds=20)
+    r.call('shell', dict(command='true'))
+    for n in range(6):
+        workspace.write(r.work + '/variants/%d.cpp' % n, 'long nothing%d;\n' % n)
+    text = r.call('try_files', dict(files=['variants/%d.cpp' % n for n in range(6)]))[1]
+    assert 'Stopped: this error came twice' in text and r.builds == 2

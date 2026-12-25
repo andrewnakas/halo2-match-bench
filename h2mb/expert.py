@@ -255,6 +255,7 @@ class Expert(Referee):
         r = super()._judge()
         self.by_source[key] = r, self.real
         if r['ok']:
+            self.last_error = None
             code = code_of(r)
             if code in self.by_code:
                 self.builds -= 1
@@ -278,6 +279,11 @@ class Expert(Referee):
     def t_try_files(self, files):
         text = super().t_try_files(files)
         return text + '\n%d different codes so far; history lists them' % len(self.by_code) + self._confirm()
+
+    def _pointless(self, errors):
+        line = re.sub(r'\(\d+\)|\d+', '', (errors or ['?'])[0])
+        again, self.last_error = line == getattr(self, 'last_error', None), line
+        return again
 
     def t_history(self):
         """Every different code so far, best first."""
