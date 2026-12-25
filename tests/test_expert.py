@@ -190,3 +190,14 @@ def test_a_chapter_comes_once_and_a_run_has_an_end(run):
     assert not r.late()
     r.began -= 3601
     assert r.late() and not r.call('score')[0]
+
+
+def test_helpers_that_retail_probably_holds():
+    from h2mb import helpers
+    words = {va: {'get_thing'} if va % 3 == 0 else {'other'} for va in range(100, 160)}
+    m = dict(words=words, file={va: 'src/a.cpp' for va in words}, users={'get_thing': [v for v in words if v % 3 == 0], 'other': [v for v in words if v % 3]},
+             have={'field +0x18 dword': [102, 105, 108], 'number and ffff': [v for v in words if v % 3], 'global 4e0000': [101]})
+    found = helpers.likely(m, {'field +0x18 dword': 7, 'number cmp 3': 9}, 111, 'src/a.cpp', {'get_thing', 'other'})
+    assert found[0][1] == 'get_thing' and found[0][3:] == (7, 7)
+    assert not helpers.likely(m, {'field +0x18 dword': 7}, 111, 'src/a.cpp', {'something'})
+    assert helpers.odds(40) != helpers.odds(10)

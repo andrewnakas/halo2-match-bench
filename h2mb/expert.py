@@ -10,7 +10,7 @@ import os
 import re
 from difflib import SequenceMatcher
 
-from . import carve, listing, workspace
+from . import carve, helpers, listing, workspace
 from .referee import Over, Referee, unpack
 
 REBATE = 4                     # so many builds in all, for each one of the budget
@@ -346,8 +346,20 @@ class Expert(Referee):
     def t_score(self):
         text, r = super().t_score(), self.last
         if r and r['ok'] and not r['match'] and not self.same:
-            text += '\n\n' + self.t_diagnose()[:5000]
+            text += '\n\n' + self.t_diagnose()[:5000] + self._missing_helpers()
         return text + self._confirm()
+
+    def _missing_helpers(self):
+        """The helpers that retail probably holds and the version does not name, where the rows still differ."""
+        path = os.path.join(self.work, self.cut.source)
+        body = self._function(workspace.read(path)) if os.path.exists(path) else ''
+        places = regions(unpack(self.last['ours']), unpack(self.last['retail']))
+        told = [h for h in getattr(self, 'likely', []) if h['weight'] >= 16 and not re.search(r'\b%s\b' % h['name'], body) and
+                any(a <= h['end'] and h['start'] <= b for a, b in places)][:3]
+        if not told:
+            return ''
+        return '\n\nHelpers of the program that retail probably holds there and your version does not use:\n' + '\n'.join(
+            '   +%#x..+%#x %s (%s, %d matched functions use it)' % (h['start'], h['end'], h['name'], helpers.odds(h['weight']), h['users']) for h in told)
 
     def _confirm(self):
         """The whole game is built for every new match, off the clock: a model should hear what it broke while it can still repair it."""

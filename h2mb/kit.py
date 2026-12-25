@@ -3,7 +3,7 @@ calls, the types behind the signature and the relatives, and the source of the m
 import os
 import re
 
-from . import carve, examples, workspace
+from . import carve, examples, helpers as finder, workspace
 
 WORD = re.compile(r'\b[A-Za-z_]\w*\b')
 MOST = dict(calls=24, types=8, relatives=3)
@@ -57,8 +57,14 @@ def build(ref, listing_text, retail_rows, idx=None):
     calls = [w for w in words if w in src.heads][:MOST['calls']]
     if calls:
         out.append('## What it calls\n' + '\n'.join('%s    // %s' % (src.heads[w][1], src.heads[w][0]) for w in calls))
-    relatives, shown = [], ''
+    relatives, shown, ref.likely = [], '', []
     if idx:
+        ref.likely = finder.of_task(ref, src)
+        best = [h for h in ref.likely if h['weight'] >= 14][:8] or ref.likely[:3]
+        if best:
+            out.append('## Helpers that the original probably used\nRead from the retail code: other matched functions with these helpers have the same traits. Do not write by hand what a helper does.\n\n' +
+                       '\n\n'.join('// %s, near +%#x..+%#x; %d matched functions use it; %s\n%s' % (
+                           finder.odds(h['weight']), h['start'], h['end'], h['users'], h['file'], _short(h['text'], 24)) for h in best))
         for w, va in examples.nearest(idx, retail_rows, {ref.va}, 8):
             t = examples.source_of(ref.work, idx, va)
             if t and len(relatives) < MOST['relatives']:
@@ -66,11 +72,11 @@ def build(ref, listing_text, retail_rows, idx=None):
         shown = '\n\n'.join(relatives)
     signature = ref.cut.signature or ''
     near = signature + '\n' + '\n'.join(src.heads[w][1] for w in calls)
-    helpers, types, macros = [], [], []
+    helpers, types, macros, told = [], [], [], {h['name'] for h in ref.likely[:8] if h['weight'] >= 14}
     for w in WORD.findall(shown):
-        if w in src.helpers and w not in helpers:
+        if w in src.helpers and w not in helpers and w not in told:
             helpers.append(w)
-        if w in src.macros and w not in macros:
+        if w in src.macros and w not in macros and w not in told:
             macros.append(w)
     for w in WORD.findall(near + '\n' + shown):
         if w in src.types and w not in types:
