@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from h2mb import expert, listing, referee, verdict, workspace
@@ -150,7 +152,7 @@ def test_ideas_are_checked_and_combined(run, monkeypatch):
     assert 'None of the old texts' in r.call('search', dict(ideas=[dict(old='zzz', new='y')]))[1] and not got
     text = r.call('search', dict(ideas=[dict(old='(x + 1)', new='(1 + x)'), dict(old='zzz', new='y')]))[1]
     assert got == [[('(x + 1)', '(1 + x)')]] and 'Not used' in text
-    assert 'Give it ideas' in r.call('search')[1]
+    assert 'Nothing better' in r.call('search')[1] and 'Give it ideas' in r.call('search')[1]      # twice from one version, with other numbers drawn
 
 
 def test_a_series_that_does_not_compile_is_stopped(run):
@@ -266,3 +268,23 @@ def test_diagnosis_sees_another_shape():
     ours, retail = rows('test eax, eax', 'je +0x3', 'inc ecx', 'ret'), rows('test eax, eax', 'je +0x4', 'inc ecx', 'ret', 'ret')
     text, chapters = diagnosis(ours, retail, dict(match=False, dist=30))
     assert chapters[0] == 'Shape' and 'retail: 2 ret' in text
+
+
+def test_a_search_that_began_in_time_counts(run, monkeypatch):
+    from h2mb import search
+    r = run(builds=9, wall=5)
+    good = CODE % 'long y = x + 1; return y * 3;'
+
+    def slow(ref, start, minutes, keep=3, ideas=()):
+        assert minutes <= 3.6
+        os.makedirs(os.path.join(ref.work, 'search'), exist_ok=True)
+        workspace.write(os.path.join(ref.work, 'search', '1.cpp'), good)
+        ref.began -= 3600                                       # the time is up when the search comes back
+        return [os.path.join(ref.work, 'search', '1.cpp')], '5 variants'
+    monkeypatch.setattr(search, 'available', lambda *a: True)
+    monkeypatch.setattr(search, 'run', slow)
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return (x + 1) * 3;'))
+    r.call('score')
+    assert not r.best[1]['match']
+    said = r.call('submit')                                     # there is time left: it searches first
+    assert r.best[1]['match'] and r.sound and r.done, said

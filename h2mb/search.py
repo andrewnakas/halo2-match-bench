@@ -125,7 +125,7 @@ def _game(ref, start, minutes, keep, room, ideas):
         open(os.path.join(room, 'ideas.txt'), 'w', encoding='latin1').write('\n====\n'.join('%s\n----\n%s' % i for i in ideas))
         more = ['--alts', os.path.join(room, 'ideas.txt'), '--alt-weight', '14']
     try:
-        r = subprocess.run([*_gate(cfg), cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '1', '--stop-on-match', *more],
+        r = subprocess.run([*_gate(cfg), cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '1', '--seed', str(sum(getattr(ref, 'searched', {}).values()) or 1), '--stop-on-match', *more],
                            cwd=room, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 3600)
         said = r.stdout + r.stderr[-800:]
     except subprocess.TimeoutExpired as e:

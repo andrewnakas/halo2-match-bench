@@ -8,6 +8,7 @@ import collections
 import hashlib
 import os
 import re
+import time
 from difflib import SequenceMatcher
 
 from . import carve, helpers, kit, listing, workspace
@@ -61,7 +62,8 @@ class Expert(Referee):
         super().__init__(cfg, task, track, out, 'expert', limits)
         self.by_source, self.by_code, self.real = {}, collections.OrderedDict(), 0
         self.same = ''
-        self.shown, self.session, self.searched, self.found, self.kit_text = 0, 1, set(), '', None
+        self.shown, self.session, self.searched, self.found, self.kit_text = 0, 1, collections.Counter(), '', None
+        self.finishing, self.waited_for = False, 0                 # results of a search that began in time still count; how often submit went on searching
         self.read = set()                                              # chapters of the guide shown in this session
         self.confirmed, self.sound, self.held = {}, None, 0         # what a match breaks, by its files; the last match that breaks nothing
         workspace.write(os.path.join(self.work, 'NOTES.md'), '')
@@ -144,19 +146,28 @@ class Expert(Referee):
         except ValueError:
             return text[m.start():m.start() + 6000]
 
+    def check(self):
+        if not self.finishing:
+            super().check()
+
+    def left(self):
+        """Minutes until the end of the whole run, by its --wall."""
+        return self.limits['wall'] - (time.time() - self.began) / 60 if self.limits.get('wall') else 1e6
+
     # -- the search without a model -----------------------------------------------------------------------------------------------
 
     def _search_if_near(self):
         from . import search
-        if not self.best or self.best[1]['match'] or not self.best[1].get('dist') or self.best[1]['dist'] > NEAR or code_of(self.best[1]) in self.searched or not search.available(self.cfg, self.task):
+        if not self.best or self.best[1]['match'] or not self.best[1].get('dist') or self.best[1]['dist'] > NEAR or self.searched[code_of(self.best[1])] > 1 or self.left() < 3 or not search.available(self.cfg, self.task):
             return False
-        self.found = self._search(6)
+        self.found = self._search(8)
         return True
 
     def _search(self, minutes, ideas=()):
         from . import search
         _, r, files = self.best
-        self.searched.add(code_of(r))
+        self.searched[code_of(r)] += 1
+        minutes = max(1, min(minutes, self.left() - 1.5))
         for rel, t in files.items():
             if t is not None:
                 workspace.write(os.path.join(self.work, rel), t)
@@ -164,7 +175,11 @@ class Expert(Referee):
         with self.clock_stopped():
             paths, said = search.run(self, os.path.join(self.work, self.cut.source), minutes, ideas=ideas)
         before, builds = r['dist'], self.builds
-        table = Referee.t_try_files(self, [p[len(self.work) + 1:] for p in paths]) if paths else ''
+        self.finishing = True
+        try:
+            table = Referee.t_try_files(self, [p[len(self.work) + 1:] for p in paths]) if paths else ''
+        finally:
+            self.finishing = False
         self.builds = builds                                  # its versions cost the model nothing
         after = self.best[1]
         self.event('search', said=said, before=before, after=after['dist'], match=after['match'])
@@ -196,8 +211,8 @@ class Expert(Referee):
             (good if old and new is not None and old in body and old != new else bad).append((str(old), str(new)))
         if ideas and not good:
             return 'None of the old texts stands in the function as the best version has it. Copy them from there, with their tabs.'
-        if not good and code_of(self.best[1]) in self.searched:
-            return ('It has already searched round the best version by itself. Give it ideas: 8 to 20 rewrites that mean the same (old, new), and it tries their combinations; '
+        if not good and self.searched[code_of(self.best[1])] > 1:
+            return ('It has already searched twice round the best version by itself. Give it ideas: 8 to 20 rewrites that mean the same (old, new), and it tries their combinations; '
                     'or bring it a better or another form.')
         self.found = self._search(max(1, min(15, int(minutes))), good)
         return self.found + ('\nNot used, because the old text is not in the function: ' + '; '.join(repr(o[:50]) for o, _ in bad[:5]) if bad else '')
@@ -433,6 +448,12 @@ class Expert(Referee):
             said = self._confirm()
             if not self.sound:
                 return 'Not submitted.' + said
+        if self.best and not self.best[1]['match'] and self.waited_for < 3 and self.minutes() < self.limits['minutes']:
+            before = self.best[1]['dist']                         # time is left, and a search costs the model nothing
+            if self._search_if_near():
+                self.waited_for += 1
+                if not self.best[1]['match'] and self.best[1]['dist'] < before:
+                    return 'Not submitted yet, there is time left. ' + self.found
         return super().t_submit()
 
     # -- what is left, and what to do about it -----------------------------------------------------------------------------------
