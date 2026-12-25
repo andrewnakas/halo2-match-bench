@@ -21,6 +21,11 @@ class Over(Exception):
     pass
 
 
+def new(cfg, task, track, out, toolset='core', limits=None):
+    from .expert import Expert
+    return (Expert if toolset == 'expert' else Referee)(cfg, task, track, out, toolset, limits)
+
+
 def unpack(rows):
     return [listing.Row(*r) for r in rows]
 
@@ -35,7 +40,7 @@ class Referee:
         self.va = self.cut.va
         self.work = os.path.join(out, 'work')
         self.base = workspace.make(self.reference, self.cut, track, self.work)
-        if toolset == 'full':
+        if toolset != 'core':
             shutil.copytree(os.path.join(config.HOME, 'guides'), os.path.join(self.work, 'guides'))
         # a tree of its own: two runs of one task must never build each other's files
         self.tree = workspace.BuildTree(self.reference, tempfile.mkdtemp(prefix='run-%s-' % task['id'], dir=cfg.state))

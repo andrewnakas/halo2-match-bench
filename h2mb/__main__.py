@@ -56,7 +56,7 @@ def cmd_run(argv):
     a.add_argument('model')
     a.add_argument('tasks', nargs='+')
     a.add_argument('--track', choices=('cold', 'warm'), default='cold')
-    a.add_argument('--tools', choices=('core', 'full'), default='core')
+    a.add_argument('--tools', choices=('core', 'full', 'expert'), default='core')
     a.add_argument('--builds', type=int, default=referee.LIMITS['builds'])
     a.add_argument('--minutes', type=int, default=referee.LIMITS['minutes'])
     a.add_argument('--repeat', type=int, default=1)
@@ -85,7 +85,7 @@ def cmd_run(argv):
                 continue
             if os.path.exists(out):
                 os.rename(out, out + datetime.datetime.now().strftime('.old-%m%d%H%M%S'))
-            ref = referee.Referee(cfg, t, a.track, out, a.tools, dict(builds=a.builds, minutes=a.minutes))
+            ref = referee.new(cfg, t, a.track, out, a.tools, dict(builds=a.builds, minutes=a.minutes))
             ref.listen()
             signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))       # so that a stopped run still gets its verdict
             usage = {'broken': 'stopped by hand'}

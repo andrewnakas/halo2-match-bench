@@ -1,0 +1,202 @@
+"""The expert toolset: everything that helped to finish the real project, as a few tools with a guide each (guides/EXPERT.md).
+
+- the same source is never built twice, and a build that gives code already seen is handed back (54 % of all builds of the first campaign did)
+- history: what was tried, by the code it gave
+- diagnose: names the kinds of difference that are left, and the next step for each
+- check_all: a build of the whole game, to see which other functions a version breaks"""
+import collections
+import hashlib
+import os
+import re
+from difflib import SequenceMatcher
+
+from . import carve, listing, workspace
+from .referee import Over, Referee, unpack
+
+REBATE = 4                     # so many builds in all, for each one of the budget
+
+
+def plain(text):
+    """A source without what cannot change the code: comments and spaces. Lines stay (__LINE__), and so do literals and markers (// @...)."""
+    out, i = [], 0
+    while i < len(text):
+        j = carve.skip_literal(text, i)
+        if j == i:
+            out.append(text[i])
+            i += 1
+            continue
+        piece = text[i:j]
+        out.append(piece if piece[0] != '/' or re.match(r'//\s*@', piece) else ' ' + '\n' * piece.count('\n'))
+        i = j
+    text, out, i = ''.join(out), [], 0
+    for m in re.finditer(r'[ \t]+', text):
+        out += [text[i:m.start()], (m.start(), m[0])]
+        i = m.end()
+    out.append(text[i:])
+    inside = literal_spans(text)
+    return ''.join(x if isinstance(x, str) else x[1] if x[0] in inside else ' ' for x in out).replace(' \n', '\n').replace('\n ', '\n')
+
+
+def literal_spans(text):
+    """The positions inside string and character literals."""
+    out, i = set(), 0
+    while i < len(text):
+        j = carve.skip_literal(text, i)
+        if j != i and text[i] != '/':
+            out.update(range(i, j))
+        i = max(j, i + 1)
+    return out
+
+
+def code_of(r):
+    rows = ['%s %s' % (x[0], x[1]) for x in r['ours']]
+    return hashlib.sha1('\n'.join([str((r['lock'], r['dist'], r['size'])), *rows]).encode('latin1', 'replace')).hexdigest()[:12]
+
+
+class Expert(Referee):
+    def __init__(self, cfg, task, track, out, toolset='expert', limits=None):
+        super().__init__(cfg, task, track, out, 'expert', limits)
+        self.by_source, self.by_code, self.real = {}, collections.OrderedDict(), 0
+        self.same = ''
+
+    # -- builds that bring nothing are free ------------------------------------------------------------------------------------
+
+    def _judge(self):
+        h = hashlib.sha1()
+        for rel in sorted({*self.tree.touched, self.cut.source}):
+            p = os.path.join(self.tree.root, rel)
+            h.update(('%s\0%s\0' % (rel, plain(workspace.read(p)) if os.path.exists(p) else '')).encode('latin1', 'replace'))
+        key = h.hexdigest()
+        self.same = ''
+        if key in self.by_source:
+            r, n = self.by_source[key]
+            self.same = 'the same source as build %d but for comments and spacing: not built again' % n
+            self.event('spared', n=n)
+            return r
+        if self.real >= REBATE * self.limits['builds']:
+            raise Over('No builds left. Your best version counts.')
+        self.real += 1
+        r = super()._judge()
+        self.by_source[key] = r, self.real
+        if r['ok']:
+            code = code_of(r)
+            if code in self.by_code:
+                self.builds -= 1
+                self.same = 'the same code as build %d: this build is free' % self.by_code[code]['n']
+                self.by_code[code]['times'] += 1
+                self.event('refunded', n=self.by_code[code]['n'])
+            else:
+                self.by_code[code] = dict(n=self.real, r=r, times=1, label='')
+        return r
+
+    def _note(self, r, changed, label=''):
+        super()._note(r, changed, label)
+        if r['ok']:
+            seen = self.by_code.get(code_of(r))
+            if seen and not seen['label']:
+                seen['label'] = label or 'the workspace'
+
+    def say(self, r):
+        return super().say(r) + ('\n(%s)' % self.same if self.same else '')
+
+    def t_try_files(self, files):
+        text, before = super().t_try_files(files), len(self.by_code)
+        return text + '\n%d different codes so far; history lists them' % before
+
+    def t_history(self):
+        """Every different code so far, best first."""
+        rows = sorted(self.by_code.values(), key=lambda x: (not x['r']['match'], x['r']['dist'], x['r']['lock']))
+        out = ['build  aligned  score  operations  size  times  first seen in']
+        out += ['%5d  %7d  %5d  %10d  %4d  %5d  %s' % (x['n'], x['r']['dist'], x['r']['lock'], x['r']['sem'], x['r']['size'], x['times'], x['label'])
+                for x in rows[:40]]
+        return '\n'.join(out) + '\n' + self.budget()
+
+    # -- what is left, and what to do about it -----------------------------------------------------------------------------------
+
+    def t_diagnose(self):
+        r = self.last
+        if not r or not r['ok']:
+            return 'Nothing built yet: call score first.'
+        return diagnosis(unpack(r['ours']), unpack(r['retail']), r)
+
+    def t_check_all(self):
+        """Builds the whole game with the workspace as it is. Costs three builds."""
+        from . import verdict
+        if self.builds + 3 > self.limits['builds']:
+            raise Over('Not enough builds left: check_all costs three.')
+        self._allowed()
+        self.builds += 3
+        self.tree.apply(self.work, self.base)
+        with self.clock_stopped():
+            game, error = verdict.whole_game(self, self.tree.root)
+        if error or not game:
+            return 'The whole game does not build:\n' + str(error)[-1500:]
+        self.event('check_all', target=game['target'], lost=game['lost'])
+        lost = ', '.join('0x' + v.lstrip('0') for v in game['lost'][:20])
+        return ('The function %s in the whole game.\n' % ('matches' if game['target'] else 'does NOT match') +
+                ('No other function is lost.' if not lost else 'LOST, they matched before: %s. Such a version does not count as solved.' % lost) + '\n' + self.budget())
+
+
+REG = listing.REGISTERS
+MEMORY = re.compile(r'\[e[sb]p[^\]]*\]')
+
+
+def pairs(ours, retail):
+    """The aligned rows: (tag, ours, retail) with None on one side where a row has no partner."""
+    m = SequenceMatcher(None, [r.exact for r in ours], [r.exact for r in retail], autojunk=False)
+    for tag, i1, i2, j1, j2 in m.get_opcodes():
+        if tag == 'equal':
+            continue
+        a, b = ours[i1:i2], retail[j1:j2]
+        inner = SequenceMatcher(None, [r.loose for r in a], [r.loose for r in b], autojunk=False)
+        for t, x1, x2, y1, y2 in inner.get_opcodes():
+            if t == 'equal':
+                yield from ((a[x1 + k], b[y1 + k]) for k in range(x2 - x1))
+            else:
+                yield from ((x, None) for x in a[x1:x2])
+                yield from ((None, y) for y in b[y1:y2])
+
+
+def diagnosis(ours, retail, r):
+    if r['match']:
+        return 'MATCH: nothing is left. check_all shows whether it holds in the whole game, then submit.'
+    swaps, stack, ours_only, retail_only = collections.Counter(), [], [], []
+    for a, b in pairs(ours, retail):
+        if a and b:
+            x, y = REG.findall(MEMORY.sub('', a.text)), REG.findall(MEMORY.sub('', b.text))
+            changed = [(p, q) for p, q in zip(x, y) if p != q]
+            swaps.update(changed)
+            if not changed:
+                stack.append(b)
+        else:
+            (ours_only if a else retail_only).append(a or b)
+    moved = collections.Counter(x.loose for x in ours_only) & collections.Counter(x.loose for x in retail_only)
+    calls = lambda rows: collections.Counter(x.text.split('    ;')[0][5:] for x in rows if x.text.startswith('call '))
+    fewer, more = calls(retail) - calls(ours), calls(ours) - calls(retail)
+    frame = lambda rows: next((int(m[1], 0) for x in rows[:12] for m in [re.match(r'sub esp, (\w+)$', x.text)] if m), 0)
+    left_ours = [x for x in ours_only if not moved.get(x.loose)]
+    left_retail = [x for x in retail_only if not moved.get(x.loose)]
+    out = ['%d rows differ. What they are, in the order to work on them:' % r['dist']]
+
+    def section(title, facts, chapter):
+        out.append('\n%d. %s\n   %s\n   -> guides/EXPERT.md, "%s"' % (sum(x.startswith('\n') for x in out) + 1, title, '\n   '.join(facts), chapter))
+    names = lambda c: ', '.join('%s%s' % (k, ' x%d' % n if n > 1 else '') for k, n in c.most_common(6))
+    if fewer or more:
+        section('CALLS: other functions are called, or are expanded in place',
+                (['retail calls, yours does not: ' + names(fewer)] if fewer else []) + (['yours calls, retail does not: ' + names(more)] if more else []), 'Calls and inlining')
+    if left_ours or left_retail:
+        where = lambda rows: ', '.join('+%#x %s' % (x.offset, x.text.split('    ;')[0]) for x in rows[:5])
+        section('OPERATIONS: %d only in retail, %d only in yours' % (len(left_retail), len(left_ours)),
+                (['only in retail: ' + where(left_retail)] if left_retail else []) + (['only in yours: ' + where(left_ours)] if left_ours else []), 'Operations')
+    if frame(ours) != frame(retail) or stack:
+        section('STACK: frame %#x, retail %#x; %d rows use another slot' % (frame(ours), frame(retail), len(stack)),
+                ['first at ' + ', '.join('+%#x' % x.offset for x in stack[:6])] if stack else ['the sizes differ'], 'Stack')
+    if swaps:
+        both = {tuple(sorted(k)) for k in swaps if (k[1], k[0]) in swaps}
+        section('REGISTERS: %d rows' % sum(swaps.values()),
+                ['yours -> retail: ' + ', '.join('%s -> %s x%d' % (*k, n) for k, n in swaps.most_common(8))] +
+                (['two values in each other\'s place: ' + ', '.join('%s and %s' % k for k in sorted(both))] if both else []), 'Registers')
+    if moved:
+        first = next(x for x in retail_only if moved.get(x.loose))
+        section('ORDER: %d rows are there, but in another place' % sum(moved.values()), ['first in retail at +%#x: %s' % (first.offset, first.text)], 'Order')
+    return '\n'.join(out)

@@ -40,12 +40,20 @@ register and why, and what the code would be if one decision fell the other way.
 a solution.'''
 
 
+EXPERT = FULL + '''
+
+## Work like an expert
+Read /work/guides/EXPERT.md first: it says which tool to use when. In short: asm, then write the function from its types and helpers; score; diagnose; work on
+the first kind of difference that it names; let a script write the variants and measure them with try_files. A build that gives code you have seen
+before is free. Before you submit, run check_all if you touched anything besides the function.'''
+
+
 def task_text(r):
     ltcg = ('This file is compiled without link-time code generation.' if r.task['set'] == 'havok' else
             'The whole program is compiled with link-time code generation (/GL, /LTCG): the code of a function depends on its callers and callees, '
             'small functions are expanded in place, and internal functions may take arguments in registers.')
     return TASK.format(id=r.task['id'], size=r.task['size'], source=r.cut.source, track=TRACK[r.track].format(source=r.cut.source, id=r.task['id']),
-                       ltcg=ltcg, builds=r.limits['builds'], minutes=r.limits['minutes'], full=FULL if r.toolset == 'full' else '')
+                       ltcg=ltcg, builds=r.limits['builds'], minutes=r.limits['minutes'], full={'core': '', 'full': FULL, 'expert': EXPERT}[r.toolset])
 
 
 def _tool(name, description, required=(), **properties):
@@ -82,6 +90,14 @@ FULL_TOOLS = [
           options=dict(type='string', description='whatif: --kind prio,pick,cut,flag,height,ready,alias and --grep NAME narrow it down')),
 ]
 
+EXPERT_TOOLS = [
+    _tool('diagnose', 'Says what kinds of difference the last build still has (calls, operations, stack, registers, order), in the order to work on them, and '
+          'which chapter of the guide belongs to each. Free.'),
+    _tool('history', 'Every different code that your builds gave so far, best first. Free. Look here before you try a thing again.'),
+    _tool('check_all', 'Builds the whole game with the workspace as it is and names the other functions that no longer match. Costs three builds. Do this '
+          'before you submit a match that changed a header or another file.'),
+]
+
 
 def tool_list(toolset):
-    return CORE + (FULL_TOOLS if toolset == 'full' else [])
+    return CORE + (FULL_TOOLS if toolset != 'core' else []) + (EXPERT_TOOLS if toolset == 'expert' else [])
