@@ -248,3 +248,12 @@ def test_what_the_shape_says():
     assert '+0x3, +0x8: clears bits 13 and 14 of s.flags_348' in said[1] and 'sets bit 23 of s.flags_134' in said[2]
     loop = [Row(k, t, t, t) for k, t in enumerate(['xor eax, eax', 'inc eax', 'cmp eax, 5', 'jl +1', 'ret'])]
     assert shapes.notes(loop, 'void f()')[0].startswith('Loop +0x1..+0x3: test only at the end')
+
+
+def test_arguments_in_registers():
+    from h2mb.expert import inputs
+    from h2mb.listing import Row
+    rows = lambda *t: [Row(k, x, x, x) for k, x in enumerate(t)]
+    assert inputs(rows('push ecx', 'mov ecx, dword ptr [g_4e0300]', 'mov eax, ebx', 'push esi', 'mov esi, dword ptr [eax]', 'call x', 'mov eax, edi')) == {'ebx'}
+    assert inputs(rows('push ebx', 'mov ebx, dword ptr [esp + 8]', 'xor eax, eax', 'mov al, bl')) == set()
+    assert inputs(rows('cmp byte ptr [ecx + 4], dl', 'sete al')) == {'ecx', 'edx'}

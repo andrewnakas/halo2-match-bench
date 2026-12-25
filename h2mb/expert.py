@@ -10,7 +10,7 @@ import os
 import re
 from difflib import SequenceMatcher
 
-from . import carve, helpers, listing, workspace
+from . import carve, helpers, kit, listing, workspace
 from .referee import Over, Referee, unpack
 
 REBATE = 4                     # so many builds in all, for each one of the budget
@@ -233,7 +233,25 @@ class Expert(Referee):
                     out.append('0x%x has %d of these rows in one piece (from its row %d): %s' % (va, length, k, t))
         return '\n\n'.join(out)
 
+    def t_asm(self, address=None):
+        """The task's own listing with the names of the fields, as in the kit."""
+        text = super().t_asm(address) if address else super().t_asm()
+        own = not address or int(str(address), 16) == self.va
+        return kit.annotated(text, self.notes) if own and getattr(self, 'notes', None) else text
+
+    def _named(self, text):
+        """The rows of a diff that differ, with the names of the fields that retail touches there."""
+        out = []
+        for l in text.split('\n'):
+            m = re.match(r'[!~?] \+([0-9a-f]+)\s', l)
+            note = getattr(self, 'notes', {}).get(int(m[1], 16)) if m else None
+            out.append('%s  ; %s' % (l.rstrip(), note) if note else l)
+        return '\n'.join(out)
+
     def t_diff(self, context=1, start=None, end=None):
+        return self._named(self._diff(context, start, end))
+
+    def _diff(self, context=1, start=None, end=None):
         """Only the first places that differ: the whole listing is what costs most."""
         r = self.last
         if start is None and end is None and r and r['ok'] and not r['match']:
@@ -480,6 +498,31 @@ def pairs(ours, retail):
                 yield from ((None, y) for y in b[y1:y2])
 
 
+def inputs(rows):
+    """The registers that the function reads before it writes them, up to its first call: its arguments in registers."""
+    written, read = {'esp', 'ebp'}, set()
+    wide = lambda r: r if r.startswith('e') else 'e' + r if len(r) == 2 and r[1] in 'xip' else 'e%sx' % r[0]
+    for x in rows:
+        t = x.text.split('    ;')[0]
+        if t.startswith(('call', 'ret', 'jmp')):
+            break
+        op, _, rest = t.partition(' ')
+        parts = [p.strip() for p in rest.split(',')]
+        regs = [[wide(r) for r in re.findall(r'\b(e[a-ds][xip]|[a-ds][xip]|[abcd][hl]|e[sd]i)\b', p)] for p in parts]
+        if op == 'push' and '[' not in rest or op == 'xor' and len(parts) == 2 and parts[0] == parts[1]:
+            if op == 'xor':
+                written.update(regs[0])
+            continue
+        plain = parts and '[' not in parts[0] and op in ('mov', 'movzx', 'movsx', 'lea', 'pop') or op.startswith('set') and '[' not in rest
+        for k, rs in enumerate(regs):
+            if k == 0 and plain:
+                continue
+            read.update(r for r in rs if r not in written)
+        if parts and '[' not in parts[0] and op not in ('cmp', 'test', 'push'):
+            written.update(regs[0])
+    return read & {'eax', 'ebx', 'ecx', 'edx', 'esi', 'edi'}
+
+
 def diagnosis(ours, retail, r, notes={}):
     if r['match']:
         return 'MATCH: nothing is left. check_all shows whether it holds in the whole game, then submit.', []
@@ -525,6 +568,10 @@ def diagnosis(ours, retail, r, notes={}):
     if moved:
         first = next(x for x in retail_only if moved.get(x.loose))
         section('ORDER: %d rows are there, but in another place' % sum(moved.values()), ['first in retail at +%#x: %s' % (first.offset, first.text)], 'Order')
+    a, b = inputs(ours), inputs(retail)
+    if a != b:
+        out.append('\nRetail takes %s, yours %s. That is a result, not a cause: the compiler picks the registers of an internal function\'s arguments when it has placed the values '
+                   'of the body. Do not add a calling convention; repair the rest first.' % tuple('arguments in ' + ', '.join(sorted(x)) if x else 'all arguments on the stack' for x in (b, a)))
     if r['dist'] <= 20:
         chapters.append('The last twenty rows')
     return '\n'.join(out), chapters

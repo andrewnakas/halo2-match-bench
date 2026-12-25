@@ -101,13 +101,8 @@ def build(ref, listing_text, retail_rows, idx=None):
             ref.notes = notes
         except Exception as e:                                      # a hint only: never a reason to have no kit
             ref.event('fields', error=repr(e)[:200])
-    lines = []
-    for l in listing_text.split('\n'):
-        m = re.match(r'\+([0-9a-f]+)\s', l)
-        note = notes.get(int(m[1], 16)) if m else None
-        lines.append(l + ('    ; ' if note and ' ; ' not in l else ', ' if note else '') + (note or ''))
     out = ['# Starter kit for 0x%s\n\n## Retail\n%s%s' % (
-        ref.task['id'], 'The field names behind ; are worked out from the offsets: mostly right, not always.\n' if notes else '', '\n'.join(lines))]
+        ref.task['id'], 'The field names behind ; are worked out from the offsets: mostly right, not always.\n' if notes else '', annotated(listing_text, notes))]
     told = shapes.notes(retail_rows, signature, notes) if idx else []
     if told:
         out.append('## What its shape says\n' + '\n'.join('- ' + x for x in told))
@@ -139,6 +134,16 @@ def build(ref, listing_text, retail_rows, idx=None):
     if relatives:
         out.append('## Matched functions that are most like it in retail\nThey match byte for byte: write in their manner.\n\n' + shown)
     return '\n\n'.join(out) + '\n'
+
+
+def annotated(listing_text, notes):
+    """The listing with the names of the fields behind the rows. notes: {offset: 'type.field'}."""
+    lines = []
+    for l in listing_text.split('\n'):
+        m = re.match(r'\+([0-9a-f]+)\s', l)
+        note = notes.get(int(m[1], 16)) if m else None
+        lines.append(l + ('    ; ' if note and ' ; ' not in l else ', ' if note else '') + (note or ''))
+    return '\n'.join(lines)
 
 
 def hints(src, errors, rel, layouts=None):
