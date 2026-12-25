@@ -168,7 +168,7 @@ def test_many_versions_go_through_one_link(run, monkeypatch):
     from h2mb import search
     asked = []
 
-    def fake(ref, files):
+    def fake(ref, files, start=None):
         asked.append(len(files))
         return {f: dict(d=int(f[-5]), code='c%d' % (int(f[-5]) // 2), error=None if f[-5] != '7' else 'no such name') for f in files}
     monkeypatch.setattr(search, 'batch', fake)
@@ -288,3 +288,16 @@ def test_a_search_that_began_in_time_counts(run, monkeypatch):
     assert not r.best[1]['match']
     said = r.call('submit')                                     # there is time left: it searches first
     assert r.best[1]['match'] and r.sound and r.done, said
+
+
+def test_versions_with_helpers_of_their_own_go_together():
+    from h2mb import search
+    own = '#include "a.h"\n\nstatic inline long twice(long a)\n{\n\treturn a * 2;\n}\n\nlong other(long a)\n{\n\treturn twice(a);\n}\n\n// @retail 0x2000\nlong f(long a)\n{\n\treturn twice(a);\n}\n\nlong last;\n'
+    b = own.replace('return a * 2;', 'return a + a;')
+    c = own.replace('long other', '#define TWO 2\n\nlong other').replace('{\n\treturn twice(a);\n}\n\nlong last', '{\n\treturn TWO * a;\n}\n\nlong last')
+    got = search.together(own, [own, b, c], 0x2000)
+    assert len({search.outside(t, 0x2000) for t in got}) == 1                      # they differ in the function only
+    import re
+    assert 'return twice(a);\n}\n\nlong last' in got[0] and re.search(r'return twice__v\w+\(a\);\n}\n\nlong last', got[1]) and re.search(r'return TWO__v\w+ \* a;', got[2])
+    assert got[0].count('long other(long a)\n{\n\treturn twice(a);') == 1 and re.search(r'twice__v\w+\(long a\)\n{\n\treturn a \+ a;', got[0])
+    assert search.together(own, [own.replace('long last', 'short last')], 0x2000) is None

@@ -118,8 +118,8 @@ EXPERT_TOOLS = [
 ]
 
 
-MANY = _tool('try_files', 'Measures up to 240 whole versions of the task\'s source file in one call, for example written by a script to /work/variants/. Versions that differ only inside '
-             'the function are compiled together in half a minute and cost two builds in all; others cost one build each. The workspace\'s own file stays as it is.', ['files'],
+MANY = _tool('try_files', 'Measures up to 240 whole versions of the task\'s source file in one call, for example written by a script to /work/variants/. Versions that differ only in '
+             'the function and in inline helpers or macros before it are compiled together in half a minute and cost two builds in all; others cost one build each, one after the other. The workspace\'s own file stays as it is.', ['files'],
              files=dict(type='array', items=S, description='paths in /work'))
 
 

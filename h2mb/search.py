@@ -34,15 +34,16 @@ def run(ref, start, minutes, keep=3, ideas=()):
         shutil.rmtree(room, ignore_errors=True)
 
 
-def batch(ref, files):
-    """Many versions that differ only inside the function, in one link: {file: dict(d, code, error)}, or None if this machine or task cannot."""
+def batch(ref, files, start=None):
+    """Many versions that differ only inside the function, in one link: {file: dict(d, code, error)}, or None if this machine or task cannot. start: the file that
+    they are versions of, if it is not the tree's own. The other files of the reduced link depend on the tree only, so they are kept from call to call."""
     if ref.task['set'] != 'game':
         return _batch_object(ref, files) if available(ref.cfg, ref.task) else None
     tool = os.path.join(os.path.dirname(os.path.expanduser(ref.cfg.tools.get('qd', ''))), 'qdbatch.py')
     if not os.path.exists(tool):
         return None
     room = ref.batch_room = getattr(ref, 'batch_room', None) or tempfile.mkdtemp(prefix='h2mb-batch-')
-    start = os.path.join(ref.tree.root, ref.cut.source)
+    start = start or os.path.join(ref.tree.root, ref.cut.source)
     ref.search_images = 'h2mb-qd-' + os.path.basename(ref.tree.root)
     key = hashlib.sha1()
     for rel in sorted({*ref.tree.touched, ref.cut.source}):
@@ -89,6 +90,79 @@ def outside(text, va):
     try:
         a = text.index('{', m.end())
         return text[:a] + text[carve.match(text, a) + 1:]
+    except (AttributeError, ValueError):
+        return None
+
+
+HELPER = re.compile(r'^(?:(?:static|inline|PRIVATE|__forceinline|__inline)\b[^;{}#]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{|#define\s+(\w+))', re.M)
+
+
+def helpers_apart(text):
+    """(text without its inline helpers and macros, {name: definition}): what a version may bring along of its own."""
+    out, defs, at = [], {}, 0
+    for m in HELPER.finditer(text):
+        if m.start() < at:
+            continue
+        if m[1]:
+            try:
+                end = carve.match(text, m.end() - 1) + 1
+            except ValueError:
+                continue
+        else:
+            end = m.end()
+            while True:
+                n = text.find('\n', end)
+                n = len(text) if n < 0 else n
+                if text[end:n].rstrip().endswith('\\') and n < len(text):
+                    end = n + 1
+                    continue
+                end = n
+                break
+        name = m[1] or m[2]
+        if name in defs:                                              # overloads, or a macro defined twice: leave them alone
+            continue
+        defs[name] = text[m.start():end]
+        out.append(text[at:m.start()])
+        at = end
+    return ''.join(out) + text[at:], defs
+
+
+def together(own, texts, va):
+    """Versions that differ in the function and in inline helpers or macros before it, made into versions that differ in the function only: every other helper
+    stands in the file under a name of its own. own: the file as it is. Returns the new texts, or None if they differ in something else."""
+    from .expert import plain
+    mark = re.compile(r'^//\s*@retail 0x0*%x\b' % va, re.M | re.I)
+
+    def cut(t):
+        m = mark.search(t)
+        a = t.index('{', m.end())
+        z = carve.match(t, a) + 1
+        return t[:m.start()], t[m.start():a], t[a:z], t[z:]
+    try:
+        pre, head, _, post = cut(own)
+        bare, defs = helpers_apart(pre)
+        squeeze = lambda x: re.sub(r'\s+', ' ', plain(x))
+        bare, end = squeeze(bare), squeeze(post)
+        extra, out = {}, []
+        for t in texts:
+            p, h, body, q = cut(t)
+            b, d = helpers_apart(p)
+            if squeeze(b) != bare or squeeze(q) != end or squeeze(h) != squeeze(head):
+                return None
+            new = {n: x for n, x in d.items() if squeeze(x) != squeeze(defs.get(n, ''))}
+            while True:                                               # a helper that calls a changed one is another one too
+                more = {n: x for n, x in d.items() if n not in new and any(re.search(r'\b%s\b' % c, x) for c in new)}
+                if not more:
+                    break
+                new.update(more)
+            tag = hashlib.sha1(repr(sorted((n, squeeze(x)) for n, x in new.items())).encode('latin1', 'replace')).hexdigest()[:6]
+            rename = lambda x: re.sub(r'(?<![\w.])(?<!->)(%s)\b' % '|'.join(map(re.escape, new)), lambda m: '%s__v%s' % (m[1], tag), x) if new else x
+            for n, x in d.items():                                    # in the order of the file
+                if n in new:
+                    extra.setdefault((n, tag), rename(x))
+            out.append(rename(body))
+        front = pre.rstrip('\n') + '\n\n' + '\n\n'.join(extra.values()) + '\n\n' + head
+        return [front + b + post for b in out]
     except (AttributeError, ValueError):
         return None
 

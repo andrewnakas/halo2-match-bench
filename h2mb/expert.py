@@ -8,6 +8,7 @@ import collections
 import hashlib
 import os
 import re
+import shutil
 import time
 from difflib import SequenceMatcher
 
@@ -345,19 +346,37 @@ class Expert(Referee):
         self._allowed()
         self.tree.apply(self.work, self.base)
         source = os.path.join(self.work, self.cut.source)
-        own = search.outside(workspace.read(source), self.va)
-        paths, table = {}, []
+        here = workspace.read(source) if os.path.exists(source) else ''
+        if search.outside(here, self.va) is None and os.path.isfile(self.path(files[0])):       # the workspace has no version yet: they are versions of the first one
+            here = workspace.read(self.path(files[0]))
+        own = search.outside(here, self.va)
+        paths, table, texts = {}, [], {}
         for f in files:
             p = self.path(f)
             t = workspace.read(p) if os.path.isfile(p) else ''
-            if not own or not t or search.outside(t, self.va) != own or self.reasons({self.cut.source: t}):
+            if not own or not t or self.reasons({self.cut.source: t}):
                 return None
             paths[p] = f
-        self.tree.put(self.cut.source, workspace.read(source))
+            texts[p] = t
+        start, moved = None, {p: p for p in paths}
+        if self.task['set'] == 'game' and any(search.outside(t, self.va) != own for t in texts.values()):      # they bring helpers of their own along
+            same = search.together(here, [here, *texts.values()], self.va)
+            if not same:
+                return None
+            folder = os.path.join(self.tree.root, 'build', 'h2mb-together')
+            shutil.rmtree(folder, ignore_errors=True)
+            os.makedirs(folder)
+            start = os.path.join(folder, 'start.cpp')
+            workspace.write(start, same[0])
+            for k, (p, t) in enumerate(zip(texts, same[1:])):
+                moved[p] = os.path.join(folder, '%03d.cpp' % k)
+                workspace.write(moved[p], t)
+        self.tree.put(self.cut.source, here)
         with self.clock_stopped():
-            r = search.batch(self, list(paths))
+            r = search.batch(self, list(moved.values()), start)
         if not r:
             return None
+        r = {p: r[q] for p, q in moved.items()}
         self.event('batch', files=len(files), codes=len({x.get('code') for x in r.values()}), errors=sum(bool(x.get('error')) for x in r.values()))
         first, good = {}, []
         for p, x in sorted(r.items(), key=lambda q: (q[1].get('d') is None, q[1].get('d'))):
