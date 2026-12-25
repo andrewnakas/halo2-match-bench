@@ -96,11 +96,17 @@ You need Linux with Wine, bubblewrap (`bwrap`), Python 3.11 with `capstone`, and
 - **Starter kit.** The first message holds what a model otherwise collects in a dozen calls: the retail listing with the names of the fields behind the offsets, every callee and global,
   the helpers that the function was probably written with (from statistics over all matched functions), the part of each type that retail touches, and the source of the four matched
   functions that are most like it. On 100 matched functions, each hidden from its own kit, it held 83 % of the program's names that the real source uses.
+- **What the shape says.** Several exits, a loop that counts down, a chain of jumps: the kit says how often such code came from which source, counted over the matched functions. A
+  function without a result that has several `ret` has no `return` in its source in 81 % of cases.
+- **`search`** tries thousands of versions without a model: other shapes (one exit or many, nested or joined tests, a common end once or twice), values read again or named, helpers in place
+  of what they do, flags in their three spellings, widths, orders, and all mixtures of the model's own ideas. It learns which kinds of edit bring something in this function. It also starts by
+  itself: before the first model when a version is given that is near, between two sessions, and before a submission when time is left.
+- **Many versions at once.** `try_files` compiles up to 240 versions in one link in about half a minute, also when they bring helper functions of their own.
 - **Free duplicates.** A version that gives code seen before costs no build. In our first campaign that was more than half of all builds.
-- **`diagnose`** names the kind of difference that is left and what to do about it, **`examples`** shows matched source with the same instructions, **`history`** lists what was tried.
-- **`search`** tries thousands of small edits without a model. It also starts by itself between two sessions once a version is close.
+- **`diagnose`** names the kind of difference that is left (calls, shape, operations, stack, registers, order) and brings the guide's chapter on it. **`examples`** shows matched source with
+  the same instructions, **`history`** lists what was tried. A compile error about a name says where the name is declared.
+- **Every match is checked at once** in a build of the whole game, and the model hears what it broke while it can still repair it.
 - **Short sessions.** Before the conversation gets long, the model writes down what it learned and goes on with a fresh memory: its notes, the best version and what is known about it.
-- **`check_all`** builds the whole game and names what a version breaks.
 - **Teams.** `claude:SMALL+claude:LARGE` lets a cheap model begin, and a strong one go on only if there is no match yet.
 - **[The guide](guides/EXPERT.md)** says which tool to use when, and what each kind of difference means.
 
