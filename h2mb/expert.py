@@ -168,14 +168,20 @@ class Expert(Referee):
         self.builds = builds                                  # its versions cost the model nothing
         after = self.best[1]
         self.event('search', said=said, before=before, after=after['dist'], match=after['match'])
-        if after['match']:
+        changed = ''
+        if after['match'] or after['dist'] < before:              # the better version goes into the workspace, and the model sees what is new in it
+            import difflib
+            old, new = self._function(files.get(self.cut.source) or ''), self._function(self.best[2].get(self.cut.source) or '')
             for rel, t in self.best[2].items():
                 if t is not None:
                     workspace.write(os.path.join(self.work, rel), t)
+            self.last = after
+            lines = [l for l in difflib.unified_diff(old.split('\n'), new.split('\n'), n=0, lineterm='') if not l.startswith(('---', '+++', '@@'))]
+            changed = '\nWhat it changed (this version is in the workspace now):\n' + '\n'.join(lines[:60]) if not after['match'] else ''
         return 'From the best version (aligned %d) it tried %s. %s\n%s' % (
-            before, said, 'It found a MATCH, which is now in the workspace.' + self._confirm() if after['match'] else 'Better: aligned %d, now /work/search/1.cpp.' % after['dist']
+            before, said, 'It found a MATCH, which is now in the workspace.' + self._confirm() if after['match'] else 'Better: aligned %d.' % after['dist']
             if after['dist'] < before else 'Nothing better: small edits of this version are used up. Another reading of the source is needed.',
-            '\n'.join(table.split('\n')[:len(paths)]))
+            '\n'.join(table.split('\n')[:len(paths)])) + changed
 
     def t_search(self, minutes=6, ideas=()):
         """Thousands of small edits of the best version, tried without you. ideas: rewrites of yours, whose combinations come first."""

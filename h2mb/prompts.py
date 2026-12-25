@@ -52,7 +52,7 @@ matched relatives: do not collect them again. The guide's chapter on a differenc
 4. After two or three builds that bring no more (aligned 60 or less), call search, with up to 20 ideas in the same message: rewrites of single places that mean the same. It tries
    their pairs and triples, and by itself thousands of versions with other shapes (one exit or many, nested or joined tests, a common end once or twice), a value read again or named,
    helpers in place of what they do, other widths and orders. Do not try such things one by one. Think about what it cannot do: what the code means, types, a wrong or missing
-   operation, a helper it does not know. Read its best version afterwards: it shows what counts.
+   operation, a helper it does not know. A better version goes into the workspace by itself, and you see what it changed: that shows what counts.
 5. Before you submit, run check_all if you touched anything besides the function.
 
 Your memory is short on purpose: when a session gets long you are asked to write what you learned to /work/NOTES.md and to end your turn. You go on with a fresh memory, your notes,
