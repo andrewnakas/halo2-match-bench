@@ -37,12 +37,12 @@ class GoOn:
     def text(self):
         self.idle = 1 if self.ref.calls > self.seen else self.idle + 1
         self.seen = self.ref.calls
-        if not self.ref.done and self.ref.minutes() <= self.ref.limits['minutes'] and hasattr(self.ref, 'between'):      # the expert toolset
+        if not self.ref.done and self.ref.minutes() <= self.ref.limits['minutes'] and not self.ref.late() and hasattr(self.ref, 'between'):      # the expert toolset
             fresh = self.ref.between()
             if fresh:
                 self.idle = 0
                 return Fresh(fresh)
-        if self.ref.done or self.ref.minutes() > self.ref.limits['minutes'] or self.idle >= 3:
+        if self.ref.done or self.ref.minutes() > self.ref.limits['minutes'] or self.ref.late() or self.idle >= 3:
             return None
         self.ref.event('go on', idle=self.idle)
         return 'Go on with the task, or call submit. ' + self.ref.budget()
@@ -50,7 +50,7 @@ class GoOn:
 
 def _broken(ref, u, why):
     """The service gave out (a usage limit, a login, a crash), not the model. Such a run does not count and is repeated."""
-    if not ref.done and ref.minutes() <= ref.limits['minutes']:
+    if not ref.done and ref.minutes() <= ref.limits['minutes'] and not ref.late():
         u['broken'] = ' '.join(str(why or 'ended without a word').split())[:300]
         ref.event('broken', why=u['broken'])
     return u
@@ -75,7 +75,7 @@ def _drive(ref, cmd, cwd, env, on_event, prompt=None, chat=False):
 
     def watch():
         while p.poll() is None:
-            if ref.done or ref.minutes() > ref.limits['minutes'] + 2:
+            if ref.done or ref.minutes() > ref.limits['minutes'] + 2 or ref.late(5):
                 try:
                     p.wait(45 if ref.done else 5)      # let it report its usage
                 except subprocess.TimeoutExpired:
@@ -263,7 +263,7 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
     messages = [dict(role='system', content=prompts.SYSTEM), dict(role='user', content=opening(ref))]
     log = open(os.path.join(ref.out, 'transcript.jsonl'), 'a')
     go_on = GoOn(ref)
-    while not ref.done and ref.minutes() < ref.limits['minutes']:
+    while not ref.done and ref.minutes() < ref.limits['minutes'] and not ref.late():
         body = dict(model=model, messages=messages, tools=tools, **(extra or {}))
         if effort:
             body['reasoning_effort'] = effort

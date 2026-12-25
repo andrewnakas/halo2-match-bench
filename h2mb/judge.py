@@ -3,6 +3,7 @@ process in a run's tree:   python -m h2mb.judge SPEC.json VA OUT.json [jobs]
 
 OUT.json: ok, lock (the project's score: instructions that differ position by position, plus the difference in length),
 dist, sem (listing.measure), size, retail_size, match, ours / retail (rows), errors, seconds."""
+import bisect
 import contextlib
 import importlib
 import io
@@ -109,7 +110,6 @@ def run(spec, va, jobs=2, level=0):
     linkmap = importlib.import_module('linkmap')
     by_va = sorted(ours.linkmap.symbols, key=lambda s: s.va)
     starts = [s.va for s in by_va]
-    import bisect
     address_of = {v: k for k, v in marked.items()}
 
     def our_name(value):
@@ -158,7 +158,15 @@ def asm(spec, va):
             return listing.as_float(retail.read(value, 4), mnemonic)
         except Exception:
             return None
-    out = listing.rows(retail.read(va, size), va, name, lambda v, _: lowest <= v < highest, constant)
+    address = lambda v, _: lowest <= v < highest
+    if spec.get('plain_numbers'):                     # a value that points into the middle of a function is a number
+        starts = sorted(rows)
+        ends = [s + int(rows[s]['size']) for s in starts]
+
+        def address(v, _):
+            k = bisect.bisect_right(starts, v) - 1
+            return lowest <= v < highest and not (k >= 0 and starts[k] < v < ends[k])
+    out = listing.rows(retail.read(va, size), va, name, address, constant)
     calls = [name(int(c, 16))[0] for c in (rows[va].get('calls') or '').split()]
     return dict(head='; %s  0x%x  %d bytes  %s\n; calls: %s' % (name(va)[0], va, size, rows[va].get('source') or '', ', '.join(calls) or 'nothing'),
                 rows=[[r.offset, r.text] for r in out])

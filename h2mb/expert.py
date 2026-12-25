@@ -62,6 +62,7 @@ class Expert(Referee):
         self.by_source, self.by_code, self.real = {}, collections.OrderedDict(), 0
         self.same = ''
         self.shown, self.session, self.searched, self.found, self.kit_text = 0, 1, set(), '', None
+        self.read = set()                                              # chapters of the guide shown in this session
         self.confirmed, self.sound, self.held = {}, None, 0         # what a match breaks, by its files; the last match that breaks nothing
         workspace.write(os.path.join(self.work, 'NOTES.md'), '')
 
@@ -82,6 +83,7 @@ class Expert(Referee):
     def opening(self):
         """The first message of a session: the task, and the kit or what is known by now."""
         from . import prompts
+        self.read = set()
         text = prompts.task_text(self)
         if self.kit_text is None:
             self.kit_text = self._kit()
@@ -193,6 +195,13 @@ class Expert(Referee):
                     'or bring it a better or another form.')
         self.found = self._search(max(1, min(15, int(minutes))), good)
         return self.found + ('\nNot used, because the old text is not in the function: ' + '; '.join(repr(o[:50]) for o, _ in bad[:5]) if bad else '')
+
+    def _asm_spec(self):
+        import json
+        spec = json.load(open(super()._asm_spec()))
+        path = os.path.join(self.tree.root, 'build', 'h2mb-asm-spec.json')
+        json.dump(dict(spec, plain_numbers=True), open(path, 'w'))
+        return path
 
     # -- examples ----------------------------------------------------------------------------------------------------------------
 
@@ -337,7 +346,7 @@ class Expert(Referee):
     def t_score(self):
         text, r = super().t_score(), self.last
         if r and r['ok'] and not r['match'] and not self.same:
-            text += '\n\n' + self.t_diagnose()[:1800]
+            text += '\n\n' + self.t_diagnose()[:5000]
         return text + self._confirm()
 
     def _confirm(self):
@@ -388,7 +397,11 @@ class Expert(Referee):
         r = self.last
         if not r or not r['ok']:
             return 'Nothing built yet: call score first.'
-        return diagnosis(unpack(r['ours']), unpack(r['retail']), r)
+        text, chapters = diagnosis(unpack(r['ours']), unpack(r['retail']), r)
+        if chapters and chapters[0] not in self.read:                 # each chapter once per session, when it is needed
+            self.read.add(chapters[0])
+            text += '\n\nThe guide on this:\n' + chapter(chapters[0])
+        return text
 
     def t_check_all(self):
         """Builds the whole game with the workspace as it is. Costs three builds."""
@@ -449,7 +462,7 @@ def pairs(ours, retail):
 
 def diagnosis(ours, retail, r):
     if r['match']:
-        return 'MATCH: nothing is left. check_all shows whether it holds in the whole game, then submit.'
+        return 'MATCH: nothing is left. check_all shows whether it holds in the whole game, then submit.', []
     swaps, stack, ours_only, retail_only = collections.Counter(), [], [], []
     for a, b in pairs(ours, retail):
         if a and b:
@@ -468,8 +481,11 @@ def diagnosis(ours, retail, r):
     left_retail = [x for x in retail_only if not moved.get(x.loose)]
     out = ['%d rows differ. What they are, in the order to work on them:' % r['dist']]
 
+    chapters = []
+
     def section(title, facts, chapter):
-        out.append('\n%d. %s\n   %s\n   -> guides/EXPERT.md, "%s"' % (sum(x.startswith('\n') for x in out) + 1, title, '\n   '.join(facts), chapter))
+        chapters.append(chapter)
+        out.append('\n%d. %s\n   %s' % (len(chapters), title, '\n   '.join(facts)))
     names = lambda c: ', '.join('%s%s' % (k, ' x%d' % n if n > 1 else '') for k, n in c.most_common(6))
     if fewer or more:
         section('CALLS: other functions are called, or are expanded in place',
@@ -489,4 +505,13 @@ def diagnosis(ours, retail, r):
     if moved:
         first = next(x for x in retail_only if moved.get(x.loose))
         section('ORDER: %d rows are there, but in another place' % sum(moved.values()), ['first in retail at +%#x: %s' % (first.offset, first.text)], 'Order')
-    return '\n'.join(out)
+    if r['dist'] <= 20:
+        chapters.append('The last twenty rows')
+    return '\n'.join(out), chapters
+
+
+def chapter(name):
+    from . import config
+    text = open(os.path.join(config.HOME, 'guides', 'EXPERT.md')).read()
+    m = re.search(r'^## %s\n(.*?)(?=^## |\Z)' % re.escape(name), text, re.M | re.S)
+    return m[1].strip() if m else ''

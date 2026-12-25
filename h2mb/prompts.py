@@ -43,8 +43,8 @@ a solution.'''
 EXPERT = FULL + '''
 
 ## Work like an expert
-The starter kit below holds the retail listing, everything the function calls, the types and its closest matched relatives: do not collect them again. /work/guides/EXPERT.md
-says what to do about each kind of difference and which tool to use when; read it before your first repair.
+The starter kit below holds the retail listing, everything the function calls, the types and its closest matched relatives: do not collect them again. The guide's
+chapter on a difference comes with the diagnosis when you need it (the whole guide is /work/guides/EXPERT.md; you need not read it).
 
 1. Write the function from the kit in the manner of its relatives, and score it. Keep the signature exactly as the task's comment gives it: its callers depend on it.
 2. score also tells you what kinds of difference are left (diagnose), in the order to work on them. examples shows matched source for a place that you cannot explain.

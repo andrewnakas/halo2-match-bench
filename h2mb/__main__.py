@@ -59,6 +59,7 @@ def cmd_run(argv):
     a.add_argument('--tools', choices=('core', 'full', 'expert'), default='core')
     a.add_argument('--builds', type=int, default=referee.LIMITS['builds'])
     a.add_argument('--minutes', type=int, default=referee.LIMITS['minutes'])
+    a.add_argument('--wall', type=int, default=0, help='an end for the whole run in minutes, builds and searches included')
     a.add_argument('--repeat', type=int, default=1)
     a.add_argument('--again', action='store_true', help='also tasks that have a result')
     a.add_argument('--fast', action='store_true', help='no build of the whole game at the end of a match')
@@ -90,7 +91,7 @@ def cmd_run(argv):
                 continue
             if os.path.exists(out):
                 os.rename(out, out + datetime.datetime.now().strftime('.old-%m%d%H%M%S'))
-            ref = referee.new(cfg, t, a.track, out, a.tools, dict(builds=a.builds, minutes=a.minutes))
+            ref = referee.new(cfg, t, a.track, out, a.tools, dict(builds=a.builds, minutes=a.minutes, **({'wall': a.wall} if a.wall else {})))
             ref.listen()
             signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))       # so that a stopped run still gets its verdict
             usage = {'broken': 'stopped by hand'}

@@ -52,7 +52,7 @@ def batch(ref, files):
         os.remove(out)
     env = {**_env(ref), 'QD_WORK': room, 'QD_NAME': ref.search_images}
     try:
-        subprocess.run([ref.cfg.python, tool, ref.task['id'], start, '--work', room, '--key', key.hexdigest(), '--out', out, *files], cwd=room, env=env,
+        subprocess.run([*_gate(ref.cfg), ref.cfg.python, tool, ref.task['id'], start, '--work', room, '--key', key.hexdigest(), '--out', out, *files], cwd=room, env=env,
                        capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1500)
         r = json.load(open(out))
     except (OSError, ValueError, subprocess.TimeoutExpired):
@@ -82,7 +82,16 @@ def forget(ref):
 
 def _env(ref):
     from . import backend
-    return {**backend._env(ref), 'JRT': ref.tree.root}
+    return {**backend._env(ref), 'JRT': ref.tree.root, 'QD_INGATE': '1'}
+
+
+def _gate(cfg):
+    """The queue for heavy jobs, once for the whole search: its two compilers together need twice what a build does."""
+    w = list(cfg.wrapper)
+    for k, x in enumerate(w[:-1]):
+        if x in ('--need', '--max') and w[k + 1].isdigit():
+            w[k + 1] = str(int(w[k + 1]) + 2)
+    return w
 
 
 def _game(ref, start, minutes, keep, room, ideas):
@@ -93,8 +102,8 @@ def _game(ref, start, minutes, keep, room, ideas):
         open(os.path.join(room, 'ideas.txt'), 'w', encoding='latin1').write('\n====\n'.join('%s\n----\n%s' % i for i in ideas))
         more = ['--alts', os.path.join(room, 'ideas.txt'), '--alt-weight', '14']
     try:
-        r = subprocess.run([cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '1', '--stop-on-match', *more],
-                           cwd=room, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 1500)
+        r = subprocess.run([*_gate(cfg), cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '1', '--stop-on-match', *more],
+                           cwd=room, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 3600)
         said = r.stdout + r.stderr[-800:]
     except subprocess.TimeoutExpired as e:
         said = 'the search did not end in time ' + str(e)[:200]

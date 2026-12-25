@@ -78,10 +78,14 @@ class Referee:
     def budget(self):
         return '%d of %d builds and %.0f of %d minutes used' % (self.builds, self.limits['builds'], self.minutes(), self.limits['minutes'])
 
+    def late(self, grace=0):
+        """Whether the whole run has lasted longer than its --wall."""
+        return bool(self.limits.get('wall')) and time.time() - self.began > 60 * (self.limits['wall'] + grace)
+
     def check(self):
         if self.done:
             raise Over('The run is over.')
-        if self.minutes() > self.limits['minutes']:
+        if self.minutes() > self.limits['minutes'] or self.late():
             raise Over('The time is up. Your best version counts.')
 
     # -- building -----------------------------------------------------------------------------------------------------------
@@ -185,7 +189,7 @@ class Referee:
         va = int(str(address), 16) if address else self.va
         if va not in self.asm_cache:
             out = os.path.join(self.tree.root, 'build', 'h2mb-asm.json')
-            subprocess.run([self.cfg.python, '-m', 'h2mb.judge', '--asm', self.cfg.spec(self.tree.root), '%x' % va, out], cwd=config.HOME,
+            subprocess.run([self.cfg.python, '-m', 'h2mb.judge', '--asm', self._asm_spec(), '%x' % va, out], cwd=config.HOME,
                            capture_output=True, stdin=subprocess.DEVNULL)
             self.asm_cache[va] = json.load(open(out)) if os.path.exists(out) else None
             if os.path.exists(out):
@@ -194,6 +198,9 @@ class Referee:
         if not d:
             return 'No function starts at %x.' % va
         return d['head'] + '\n' + '\n'.join('+%-5x %s' % (o, t) for o, t in d['rows'])
+
+    def _asm_spec(self):
+        return self.cfg.spec(self.tree.root)
 
     def t_try_files(self, files):
         """Each file is a whole version of the task's source file. None of them has to be the workspace's own."""

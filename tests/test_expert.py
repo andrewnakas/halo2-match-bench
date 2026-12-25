@@ -56,7 +56,7 @@ def rows(*lines):
 
 def said(ours, retail):
     a, b = rows(*ours), rows(*retail)
-    return expert.diagnosis(a, b, dict(match=False, dist=listing.measure(a, b)[0]))
+    return expert.diagnosis(a, b, dict(match=False, dist=listing.measure(a, b)[0]))[0]
 
 
 def test_the_diagnosis_names_the_kind():
@@ -74,8 +74,8 @@ def test_every_chapter_that_is_named_exists():
     import os
     from h2mb import config
     guide = open(os.path.join(config.HOME, 'guides', 'EXPERT.md')).read()
-    for chapter in ('Calls and inlining', 'Operations', 'Stack', 'Registers', 'Order'):
-        assert '\n## %s\n' % chapter in guide
+    for chapter in ('Calls and inlining', 'Operations', 'Stack', 'Registers', 'Order', 'The last twenty rows'):
+        assert '\n## %s\n' % chapter in guide and len(expert.chapter(chapter)) > 300
 
 
 def test_a_long_session_ends_and_the_next_one_knows_the_rest(run, monkeypatch):
@@ -180,3 +180,13 @@ def test_many_versions_go_through_one_link(run, monkeypatch):
     workspace.write(r.work + '/variants/7.cpp', 'long other;\n' + CODE % 'return x + 7;')              # differs outside the function: the slow way
     r.call('try_files', dict(files=['variants/%d.cpp' % n for n in range(4, 8)]))
     assert asked == [8] and r.real == 6
+
+
+def test_a_chapter_comes_once_and_a_run_has_an_end(run):
+    r = run(builds=9, minutes=60, wall=60)
+    r.opening()
+    r.last = dict(ok=True, match=False, dist=3, ours=[[0, 'mov eax, esi', 'mov eax, esi', 'mov R, R']], retail=[[0, 'mov ecx, esi', 'mov ecx, esi', 'mov R, R']])
+    assert 'The guide on this' in r.t_diagnose() and 'The guide on this' not in r.t_diagnose()
+    assert not r.late()
+    r.began -= 3601
+    assert r.late() and not r.call('score')[0]
