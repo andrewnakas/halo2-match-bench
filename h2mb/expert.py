@@ -283,6 +283,14 @@ class Expert(Referee):
                 seen['label'] = label or 'the workspace'
 
     def say(self, r):
+        if not r['ok']:
+            from . import fields, kit
+            try:                                                        # the files as they are now: the model may have added types
+                src = kit.Source(self.work)
+                hints = kit.hints(src, r['errors'], self.cut.source, fields.layouts_of(src, self.cut.source))
+            except Exception as e:
+                hints, _ = [], self.event('hints', error=repr(e)[:200])
+            return super().say(r) + ('\n\nAbout these names:\n' + '\n'.join('  ' + h for h in hints) if hints else '')
         return super().say(r) + ('\n(%s)' % self.same if self.same else '')
 
     def t_try_files(self, files):
@@ -409,7 +417,7 @@ class Expert(Referee):
         r = self.last
         if not r or not r['ok']:
             return 'Nothing built yet: call score first.'
-        text, chapters = diagnosis(unpack(r['ours']), unpack(r['retail']), r)
+        text, chapters = diagnosis(unpack(r['ours']), unpack(r['retail']), r, getattr(self, 'notes', {}))
         if chapters and chapters[0] not in self.read:                 # each chapter once per session, when it is needed
             self.read.add(chapters[0])
             text += '\n\nThe guide on this:\n' + chapter(chapters[0])
@@ -472,7 +480,7 @@ def pairs(ours, retail):
                 yield from ((None, y) for y in b[y1:y2])
 
 
-def diagnosis(ours, retail, r):
+def diagnosis(ours, retail, r, notes={}):
     if r['match']:
         return 'MATCH: nothing is left. check_all shows whether it holds in the whole game, then submit.', []
     swaps, stack, ours_only, retail_only = collections.Counter(), [], [], []
@@ -503,9 +511,9 @@ def diagnosis(ours, retail, r):
         section('CALLS: other functions are called, or are expanded in place',
                 (['retail calls, yours does not: ' + names(fewer)] if fewer else []) + (['yours calls, retail does not: ' + names(more)] if more else []), 'Calls and inlining')
     if left_ours or left_retail:
-        where = lambda rows: ', '.join('+%#x %s' % (x.offset, x.text.split('    ;')[0]) for x in rows[:5])
+        where = lambda rows, notes={}: ', '.join('+%#x %s%s' % (x.offset, x.text.split('    ;')[0], ' (%s)' % notes[x.offset] if x.offset in notes else '') for x in rows[:6])
         section('OPERATIONS: %d only in retail, %d only in yours' % (len(left_retail), len(left_ours)),
-                (['only in retail: ' + where(left_retail)] if left_retail else []) + (['only in yours: ' + where(left_ours)] if left_ours else []), 'Operations')
+                (['only in retail: ' + where(left_retail, notes)] if left_retail else []) + (['only in yours: ' + where(left_ours)] if left_ours else []), 'Operations')
     if frame(ours) != frame(retail) or stack:
         section('STACK: frame %#x, retail %#x; %d rows use another slot' % (frame(ours), frame(retail), len(stack)),
                 ['first at ' + ', '.join('+%#x' % x.offset for x in stack[:6])] if stack else ['the sizes differ'], 'Stack')

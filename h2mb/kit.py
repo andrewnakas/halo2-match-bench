@@ -98,6 +98,7 @@ def build(ref, listing_text, retail_rows, idx=None):
     if idx:
         try:
             notes, types = fields.of_task(ref, src, near, retail_rows)
+            ref.notes = notes
         except Exception as e:                                      # a hint only: never a reason to have no kit
             ref.event('fields', error=repr(e)[:200])
     lines = []
@@ -135,6 +136,36 @@ def build(ref, listing_text, retail_rows, idx=None):
     if relatives:
         out.append('## Matched functions that are most like it in retail\nThey match byte for byte: write in their manner.\n\n' + shown)
     return '\n\n'.join(out) + '\n'
+
+
+def hints(src, errors, rel, layouts=None):
+    """What a compile error about a name needs: the fields that the type does have, or where the name is declared."""
+    import difflib
+    out = {}
+    for e in errors:
+        m = re.search(r"C2039: '([\w~]+)' : is not a member of '(?:struct |class )?([\w:]+)'", e)
+        if m and layouts:
+            r = layouts.of(m[2])
+            if r:
+                names = {f[3]: f for f in r[2] if f[3]}
+                close = difflib.get_close_matches(m[1], names, 6, 0.4) or list(names)[:8]
+                out.setdefault(m[2] + '::' + m[1], '%s (%s) has no %s. It has: %s' % (m[2], layouts.types[m[2]][0], m[1], '; '.join('+%#x %s' % (names[n][0], names[n][4][:60]) for n in close)))
+            continue
+        m = re.search(r"C(?:3861|2065): '(\w+)'", e)
+        if m and m[1] not in out:
+            w = m[1]
+            at = src.helpers.get(w) or src.macros.get(w) or src.heads.get(w)
+            if w.startswith('g_') and src.declared(w):
+                out[w] = '%s: declare it as other files do: extern %s;' % (w, src.declared(w))
+            elif at and at[0].endswith('.h'):
+                out[w] = '%s: #include "%s"' % (w, at[0].split('/', 1)[-1])
+            elif at:
+                out[w] = '%s stands in %s: %s' % (w, at[0], src.heads.get(w, at)[1][:300])
+            else:
+                close = difflib.get_close_matches(w, [*src.helpers, *src.macros, *src.heads], 3, 0.75)
+                if close:
+                    out[w] = 'nothing is called %s. There is: %s' % (w, '; '.join((src.heads.get(c) or src.macros.get(c) or src.helpers[c])[1][:120] for c in close))
+    return list(out.values())[:5]
 
 
 def _head(text):

@@ -199,8 +199,14 @@ def name_of(fields, t, offset, size, pointer=False):
     return None
 
 
+def layouts_of(source, rel):
+    """The types as one file sees them: its own come before others of the same name."""
+    from . import layout
+    return layout.Layouts({**source.types, **source.own.get(rel, {})}, source.typedefs)
+
+
 def of_task(ref, source, near, rows):
-    """For the task of a run: ({row: 'type.field'}, [(type, file, size, [(offset, declaration)])]), the types in the order of their score. source: kit.Source of
+    """For the task of a run: ({row's offset: 'type.field'}, [(type, file, size, [(offset, declaration)])]), the types in the order of their score. source: kit.Source of
     its workspace. near: text whose types are likely (signature, callees, helpers). rows: the masked rows of retail."""
     from . import examples, workspace
     import os
@@ -208,9 +214,8 @@ def of_task(ref, source, near, rows):
     path = os.path.join(ref.work, rel)
     text = workspace.read(path) if os.path.exists(path) else ''
     count = collections.Counter(re.findall(r'\b(\w+)(?:\s+const)?\s*\*', text))
-    types = {**source.types, **source.own.get(rel, {})}
-    from . import layout
-    layouts, prior = layout.Layouts(types, source.typedefs), {}
+    layouts, prior = layouts_of(source, rel), {}
+    types = layouts.types
     for t, (file, _) in types.items():
         if file == rel or file.endswith('.h'):
             prior[t] = (file == rel) + 0.5 * (count[t] > 0) + 0.25 * (count[t] > 5) + 0.75 * (count[t] > 20)

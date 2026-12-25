@@ -223,3 +223,16 @@ def test_fields_behind_registers():
     solved, known = fields.solve(found, roots, steps, layout.Layouts(types), collections.Counter(list=0, item=0), {0x500000: 'list'},
                                  lambda d, n: 'item' if 'item *' in d and n == 'first' else None)
     assert [fields.name_of(known, solved[u.web][0], u.offset, u.size) for u in found] == ['first', 'count']
+
+
+def test_hints_for_names_that_do_not_compile(tmp_path):
+    from h2mb import fields, kit
+    (tmp_path / 'include').mkdir()
+    (tmp_path / 'src').mkdir()
+    (tmp_path / 'include' / 'a.h').write_text('struct s_thing\n{\n\tlong first_count;\n\tlong where;\n};\nextern s_thing *g_4e0300;\ninline long thing_get(long a)\n{\n\treturn a;\n}\n')
+    (tmp_path / 'src' / 'b.cpp').write_text('void function_1234(long index)\n{\n}\n')
+    src = kit.Source(str(tmp_path))
+    said = kit.hints(src, ["x.cpp(3) : error C2039: 'count' : is not a member of 's_thing'", "x.cpp(4) : error C3861: 'thing_get': identifier not found, even",
+                           "x.cpp(5) : error C2065: 'g_4e0300' : undeclared identifier", "x.cpp(6) : error C3861: 'function_1234': identifier not found"], 'src/b.cpp',
+                     fields.layouts_of(src, 'src/b.cpp'))
+    assert '+0x0 long first_count' in said[0] and '#include "a.h"' in said[1] and 'extern s_thing *g_4e0300' in said[2] and 'src/b.cpp: void function_1234(long index)' in said[3]
