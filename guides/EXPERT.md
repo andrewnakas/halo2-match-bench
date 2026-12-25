@@ -13,7 +13,8 @@ compiles. RULES.md beside this file is the short list of compiler rules; this fi
 3. **score, then diagnose.** Work on the first kind of difference that `diagnose` names: calls, operations, stack, registers, order. A later kind often repairs itself
    when an earlier one is right. Do not touch registers while operations are missing.
 4. **Do not try small things one by one.** Collect 8 to 20 rewrites of single places that mean the same, and give them to `search` as `ideas` in one message. It tries each alone, then
-   pairs and triples (most matches need two or three edits together), then its own small edits. For changes that are no plain replacement, write a Python script that makes
+   pairs and triples (most matches need two or three edits together), then its own edits: one exit or many, nested or joined tests, a common end once or twice, a value read again or
+   named, helpers for what they do, widths, orders. Once it needed four of those at the same time, and found them in three minutes. For changes that are no plain replacement, write a Python script that makes
    whole files in /work/variants and measure them with one `try_files`.
 5. **Do not repeat yourself.** More than half of all builds of earlier runs gave code that had been seen before. Those are free here, but they tell you something: that edit
    does not reach the compiler's decision. `history` lists the different codes. After three batches without a new best, change the kind of idea, not the spelling.

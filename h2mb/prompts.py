@@ -49,8 +49,10 @@ matched relatives: do not collect them again. The guide's chapter on a differenc
 1. Write the function from the kit in the manner of its relatives, with the program's own helpers, macros and field names wherever they fit, and score it. Keep the signature exactly as the task's comment gives it: its callers depend on it.
 2. score also tells you what kinds of difference are left (diagnose), in the order to work on them. examples shows matched source for a place that you cannot explain.
 3. Let a script write many variants and measure them with try_files. A build that gives code you have seen before is free.
-4. When the operations are nearly right, call search with 8 to 20 ideas in one message: rewrites of single places that mean the same. It tries all their pairs and triples, and
-   thousands of small edits, while you spend nothing. Do not try such things one by one. Think about what it cannot do: types, helpers, the shape of the code.
+4. After two or three builds that bring no more (aligned 60 or less), call search, with up to 20 ideas in the same message: rewrites of single places that mean the same. It tries
+   their pairs and triples, and by itself thousands of versions with other shapes (one exit or many, nested or joined tests, a common end once or twice), a value read again or named,
+   helpers in place of what they do, other widths and orders. Do not try such things one by one. Think about what it cannot do: what the code means, types, a wrong or missing
+   operation, a helper it does not know. Read its best version afterwards: it shows what counts.
 5. Before you submit, run check_all if you touched anything besides the function.
 
 Your memory is short on purpose: when a session gets long you are asked to write what you learned to /work/NOTES.md and to end your turn. You go on with a fresh memory, your notes,
@@ -100,7 +102,7 @@ FULL_TOOLS = [
 ]
 
 EXPERT_TOOLS = [
-    _tool('search', 'Tries thousands of versions of your best one by itself, without a word from you. Give it ideas: 8 to 20 rewrites of single places that mean the same (a value named '
+    _tool('search', 'Tries thousands of versions of your best one by itself, without a word from you: other shapes, re-reads, helpers, widths, orders. Give it ideas too: 8 to 20 rewrites of single places that mean the same (a value named '
           'or not, a helper or its text, an index or a pointer, a loop kind, a test the other way round, a type). It tries each alone, then all pairs and triples, then small edits of its '
           'own on the best of them. This costs you one message instead of fifty. Its time and builds are free.',
           ideas=dict(type='array', description='rewrites inside the function', items=dict(type='object', required=['old', 'new'], properties=dict(

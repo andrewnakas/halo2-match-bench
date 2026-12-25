@@ -16,7 +16,7 @@ from .referee import Over, Referee, unpack
 REBATE = 4                     # so many builds in all, for each one of the budget
 SESSION = 110_000              # characters that a model has been shown when its session should end (about 35,000 tokens)
 GRACE = 25_000                 # and so many more until the tools refuse
-NEAR = 30                      # rows: from here on the search without a model is worth its time
+NEAR = 60                      # rows: from here on the search without a model is worth its time
 
 
 def plain(text):
@@ -173,7 +173,7 @@ class Expert(Referee):
                 if t is not None:
                     workspace.write(os.path.join(self.work, rel), t)
         return 'From the best version (aligned %d) it tried %s. %s\n%s' % (
-            before, said, 'It found a MATCH, which is now in the workspace.' + self._confirm() if after['match'] else 'Better: aligned %d.' % after['dist']
+            before, said, 'It found a MATCH, which is now in the workspace.' + self._confirm() if after['match'] else 'Better: aligned %d, now /work/search/1.cpp.' % after['dist']
             if after['dist'] < before else 'Nothing better: small edits of this version are used up. Another reading of the source is needed.',
             '\n'.join(table.split('\n')[:len(paths)]))
 
