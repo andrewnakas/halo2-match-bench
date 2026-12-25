@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 
 def available(cfg, task):
@@ -61,7 +62,26 @@ def _game(ref, start, minutes, keep, room):
 
 
 def _object(ref, start, minutes, keep, room):
-    raise NotImplementedError
+    """One object at a time: h2m's beam search. It writes its finds beside its own notes: only what is new there is ours."""
+    cfg, began = ref.cfg, time.time()
+    tool = os.path.expanduser(cfg.tools['h2m'])
+    try:
+        r = subprocess.run([*cfg.wrapper, cfg.python, tool, 'search', ref.task['id'], '--start', start, '--time', str(int(60 * minutes)), '--jobs', '2'], cwd=ref.tree.root,
+                           env=_env(ref), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 1500)
+        said = r.stdout + r.stderr[-800:]
+    except subprocess.TimeoutExpired as e:
+        said = 'the search did not end in time ' + str(e)[:200]
+    m = re.search(r'\(files and log in (\S+)\)', said)
+    folder = os.path.normpath(os.path.join(ref.tree.root, m[1])) if m else None
+    new = [p for p in glob.glob(folder + '/*.cpp') if os.path.getmtime(p) >= began - 1] if folder else []
+    new.sort(key=os.path.getmtime, reverse=True)                      # every find is better than the one before it
+    paths = _collect(ref, new, keep)
+    for p in new:
+        os.remove(p)
+    n = re.findall(r'(\d+) candidates scored', said)
+    if not m:
+        return paths, 'the search failed: ' + ' '.join(said.split())[-400:]
+    return paths, '%s variants, %d better ones' % (n[-1] if n else 'its', len(new))
 
 
 def _collect(ref, found, keep):

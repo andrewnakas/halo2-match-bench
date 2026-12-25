@@ -164,3 +164,30 @@ def test_a_session_that_got_long_is_followed_by_a_fresh_one(program, monkeypatch
     assert 'THE KIT' in log[0][1] and 'You are in session 2' in log[1][1] and 'THE KIT' not in log[1][1]
     assert not any('resume' in a for a, _ in log) and u['turns'] == 2
     assert u['output'] == (7 + 14 if log[0][0][0] == 'exec' else 14)          # the stand-in for codex counts on, as a real thread would not
+
+
+def test_a_team_hands_over(bench, monkeypatch):
+    from h2mb import expert, referee
+    monkeypatch.setattr(referee, 'Referee', expert.Expert)
+    monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
+    saw = []
+
+    def small(ref, model):
+        saw.append((ref.opening(), dict(ref.limits)))
+        ref.call('write_file', dict(path='src/a.cpp', text='#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { return (x + 1) * 3; }\n'))
+        ref.call('score')
+        ref.call('submit')
+        return dict(output=10, cost_usd=0.5)
+
+    def large(ref, model):
+        saw.append((ref.opening(), dict(ref.limits)))
+        ref.call(SOLVE[0], SOLVE[1])
+        ref.call('score')
+        return dict(output=100, cost_usd=2.0)
+    monkeypatch.setitem(runners.ALL, 'small', small)
+    monkeypatch.setitem(runners.ALL, 'large', large)
+    r = bench(builds=10, minutes=20)
+    u = runners.relay(r, [('small:a', dict(runner='small', model='a')), ('large:b', dict(runner='large', model='b'))])
+    assert r.best[1]['match'] and u['output'] == 110 and u['cost_usd'] == 2.5 and [p['best'] for p in u['parts']] == [1, 0]
+    assert 'THE KIT' in saw[0][0] and saw[0][1] == dict(builds=5, minutes=10.0)
+    assert 'You are in session 2' in saw[1][0] and 'return (x + 1) * 3;' in saw[1][0] and saw[1][1] == dict(builds=10, minutes=20.0)

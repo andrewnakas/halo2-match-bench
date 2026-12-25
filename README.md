@@ -39,6 +39,7 @@ compiler's own time does not count, so a slow machine or a slow function costs t
 | --- | --- |
 | `core` | disassembly, build and score, side by side diff, up to 60 variants in one call, files, a shell |
 | `full` | also the compiler's own decisions (register priorities, what-if tests) and [a guide](guides/RULES.md) to how it decides |
+| `expert` | a harness that saves tokens: [see below](#the-expert-harness) |
 
 Running a model on both tool sets shows what the tools are worth to it.
 
@@ -87,6 +88,22 @@ You need Linux with Wine, bubblewrap (`bwrap`), Python 3.11 with `capstone`, and
    python -m h2mb prepare        # three builds of the whole game, some minutes each
    python -m h2mb calibrate      # the known solutions must score 0; about an hour, needed once per compiler set-up
    ```
+
+## The expert harness
+
+`--tools expert` is not a fair test of a bare model. It is the opposite: everything that helped to finish the real project, arranged so that a model spends its tokens on thinking only.
+
+- **Starter kit.** The first message holds the retail listing, the declarations of every callee, the types that fit retail's offsets, and the source of the three matched functions that
+  are most like this one.
+- **Free duplicates.** A version that gives code seen before costs no build. In our first campaign that was more than half of all builds.
+- **`diagnose`** names the kind of difference that is left and what to do about it, **`examples`** shows matched source with the same instructions, **`history`** lists what was tried.
+- **`search`** tries thousands of small edits without a model. It also starts by itself between two sessions once a version is close.
+- **Short sessions.** Before the conversation gets long, the model writes down what it learned and goes on with a fresh memory: its notes, the best version and what is known about it.
+- **`check_all`** builds the whole game and names what a version breaks.
+- **Teams.** `claude:SMALL+claude:LARGE` lets a cheap model begin, and a strong one go on only if there is no match yet.
+- **[The guide](guides/EXPERT.md)** says which tool to use when, and what each kind of difference means.
+
+`search`, and the backend tools of `full`, need programs of your own machine, named in `bench.toml`. Without them the rest works.
 
 ## Running a model
 

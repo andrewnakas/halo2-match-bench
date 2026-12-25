@@ -19,8 +19,9 @@ full_jobs = 4                           # and for a build of the whole game
 # state = "~/h2mb/state"                # reference trees, 200 MB each
 # runs = "~/h2mb/runs"                  # results and transcripts
 
-[tools]                                 # only for --tools full
-# h2m = "~/h2m-backend-tools/h2m.py"
+[tools]                                 # only for --tools full and expert
+# h2m = "~/h2m-backend-tools/h2m.py"    # the back-end tracer, and the search for the physics library
+# qd = "~/tools/qd/qd.py"               # the search for the game's functions
 
 [models.gpt]                            # any chat completions service; then: python -m h2mb run gpt lite
 runner = "api"

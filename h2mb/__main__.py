@@ -63,12 +63,17 @@ def cmd_run(argv):
     a.add_argument('--again', action='store_true', help='also tasks that have a result')
     a.add_argument('--fast', action='store_true', help='no build of the whole game at the end of a match')
     a = a.parse_args(argv)
-    m = dict(cfg.models.get(a.model) or {})
-    if not m:
-        runner, _, name = a.model.partition(':')
-        m = dict(runner=runner, model=name or None)
-    if m['runner'] not in runners.ALL:
-        raise SystemExit('no runner %s' % m['runner'])
+    team = []                                            # a cheap model first, then a strong one: claude:small+claude:large
+    for part in a.model.split('+'):
+        m = dict(cfg.models.get(part) or {})
+        if not m:
+            runner, _, name = part.partition(':')
+            m = dict(runner=runner, model=name or None)
+        if m['runner'] not in runners.ALL:
+            raise SystemExit('no runner %s' % m['runner'])
+        team.append((part, m))
+    if len(team) > 1 and a.tools != 'expert':
+        raise SystemExit('a team of models needs --tools expert: the second one goes on from the status card')
     broken = 0
     label = re.sub(r'[^\w.-]+', '_', a.model)
     for t in pick(a.tasks):
@@ -90,10 +95,10 @@ def cmd_run(argv):
             signal.signal(signal.SIGTERM, lambda *_: sys.exit('stopped'))       # so that a stopped run still gets its verdict
             usage = {'broken': 'stopped by hand'}
             try:
-                usage = runners.ALL[m['runner']](ref, **{k: v for k, v in m.items() if k != 'runner'}) or {}
+                usage = runners.relay(ref, team)
             finally:
                 r = ref.verdict(full=not a.fast)
-                r.update(model=a.model, runner=m['runner'], usage=usage, when=datetime.datetime.now().isoformat(timespec='seconds'),
+                r.update(model=a.model, runner=team[0][1]['runner'], usage=usage, when=datetime.datetime.now().isoformat(timespec='seconds'),
                          escapes=sum('"kind": "escape"' in l for l in open(os.path.join(out, 'events.jsonl'))))
                 if usage.get('broken') and not r['solved']:
                     r['broken'] = usage['broken']

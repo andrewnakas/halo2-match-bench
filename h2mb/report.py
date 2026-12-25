@@ -36,16 +36,16 @@ def collect(cfg, only=None):
 
 
 def table(groups):
-    rows = [('model', 'track', 'tools', 'tasks', 'solved', 'clean', 'progress', 'builds', 'minutes', 'output tokens', 'per solved', 'escapes', 'broken')]
+    rows = [('model', 'track', 'tools', 'tasks', 'solved', 'clean', 'progress', 'builds', 'minutes', 'output tokens', 'tokens read', 'per solved', 'escapes', 'broken')]
     for (model, track, tools), rs in sorted(groups.items(), key=lambda g: (g[0][1:], -sum(r['solved'] for r in g[1]), -sum(map(progress, g[1])))):
         every, rs = rs, [r for r in rs if not r.get('broken')]
         if not rs:
-            rows.append((model, track, tools, 0, *['-'] * 8, len(every)))
+            rows.append((model, track, tools, 0, *['-'] * 9, len(every)))
             continue
         n, solved = len(rs), sum(r['solved'] for r in rs)
         tokens = sum((r.get('usage') or {}).get('output') or 0 for r in rs)
         rows.append((model, track, tools, n, solved, sum(bool(r.get('clean')) for r in rs), '%.0f' % (100 * sum(map(progress, rs)) / n),
-                     '%.0f' % (sum(r['builds'] for r in rs) / n), '%.0f' % (sum(r['minutes'] for r in rs) / n), format(tokens, ',') if tokens else '-',
+                     '%.0f' % (sum(r['builds'] for r in rs) / n), '%.0f' % (sum(r['minutes'] for r in rs) / n), format(tokens, ',') if tokens else '-', format(sum((r.get('usage') or {}).get(k) or 0 for r in rs for k in ('input', 'cache_read', 'cache_write')), ','),
                      format(tokens // solved, ',') if tokens and solved else '-', sum(r.get('escapes') or 0 for r in rs), len(every) - n))
     return rows
 

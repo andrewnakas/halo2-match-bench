@@ -337,3 +337,27 @@ def nothing(ref, model=None, **_):
 
 
 ALL = dict(claude=claude, codex=codex, gemini=gemini, opencode=opencode, api=api, oracle=oracle, nothing=nothing)
+
+
+def relay(ref, team):
+    """Runs the models of a team one after the other on the same work, each with an equal share of the budget, until one has a match."""
+    if len(team) == 1:
+        return ALL[team[0][1]['runner']](ref, **{k: v for k, v in team[0][1].items() if k != 'runner'}) or {}
+    total, whole = Usage(parts=[]), dict(ref.limits)
+    for n, (name, m) in enumerate(team):
+        ref.limits = {k: v * (n + 1) / len(team) if k == 'minutes' else v * (n + 1) // len(team) for k, v in whole.items()}
+        ref.event('model of the team', name=name, builds=ref.builds, minutes=round(ref.minutes(), 1))
+        u = ALL[m['runner']](ref, **{k: v for k, v in m.items() if k != 'runner'}) or {}
+        total['parts'].append(dict(u, model=name, best=ref.best and ref.best[1]['dist']))
+        for k in ('input', 'cache_read', 'cache_write', 'output', 'turns', 'cost_usd'):
+            if u.get(k):
+                total[k] = total.get(k, 0) + u[k]
+        if u.get('broken'):
+            total['broken'] = u['broken']
+            break
+        if ref.best and ref.best[1]['match']:
+            break
+        ref.done = False                                      # it may have submitted what it had
+        ref.session += 1
+    ref.limits = whole
+    return total
