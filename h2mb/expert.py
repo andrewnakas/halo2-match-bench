@@ -16,7 +16,7 @@ from . import carve, helpers, kit, listing, workspace
 from .referee import Over, Referee, unpack
 
 REBATE = 4                     # so many builds in all, for each one of the budget
-SESSION = 110_000              # characters that a model has been shown when its session should end (about 35,000 tokens)
+SESSION = 190_000              # characters that a model has been shown when its session should end (about 65,000 tokens)
 GRACE = 25_000                 # and so many more until the tools refuse
 ODD = 12                       # so many files that need a build of their own are built from one large batch
 NEAR = 60                      # rows: from here on the search without a model is worth its time
@@ -158,6 +158,9 @@ class Expert(Referee):
                 r['lock'], r['dist'], r['sem'], self._function(files.get(self.cut.source) or '')))
             out.append('## What is left\n' + self.t_diagnose())
             out.append('## The rows\n' + self.t_diff())
+            m = re.search(r'^## Retail\n(.*?)(?=^## |\Z)', self.kit_text or '', re.M | re.S)
+            if m and len(m[1]) < 16000:                       # the first thing that every session asked for
+                out.append('## Retail\n' + m[1].strip())
             out.append('## Tried so far\n' + '\n'.join(self.t_history().split('\n')[:14]))
         out.append('The starter kit (retail listing, callees, types, relatives) is in /work/KIT.md: read the parts you need.')
         workspace.write(os.path.join(self.work, 'KIT.md'), self.kit_text or '')
