@@ -84,6 +84,26 @@ class Expert(Referee):
                     'that your best version is in place, and end your turn. You go on at once with a fresh memory.]'
         return ok, text
 
+    def begin(self):
+        """Before the first model: the version that was given is measured, and searched from if it is near. True if that solved the task."""
+        path = os.path.join(self.work, self.cut.source)
+        if not os.path.exists(path) or '(it is not' in self._function(workspace.read(path)):
+            return False
+        with self.lock:
+            self._allowed()
+            self.tree.apply(self.work, self.base)
+            r = self._judge()
+            self._note(r, self.tree.touched | {self.cut.source}, 'as given')
+            self.last = r
+            self.builds = 0                                       # it costs the model nothing
+            self._search_if_near()
+            if self.best and self.best[1]['match']:
+                self._confirm()
+                if self.sound:
+                    self.event('solved without a model')
+                    self.done = True
+            return self.done
+
     def opening(self):
         """The first message of a session: the task, and the kit or what is known by now."""
         from . import prompts
@@ -92,6 +112,10 @@ class Expert(Referee):
         if self.kit_text is None:
             self.kit_text = self._kit()
         body = '\n\n' + self.kit_text if self.session == 1 else self.card()
+        if self.session == 1 and self.last and self.last['ok']:
+            body += '\n## The version in the workspace, measured\n%s\n\n%s\n\n%s\n' % (Referee.say(self, self.last), self.t_diagnose(), self.t_diff())
+            if self.found:
+                body += '\n## The search has already worked on it\n' + self.found + '\n'
         self.shown = len(text) + len(body)
         self.event('session', n=self.session, chars=self.shown)
         return text + body

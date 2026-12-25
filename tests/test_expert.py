@@ -324,3 +324,25 @@ def test_comments_are_no_code():
     from h2mb import search
     t = '/* write it here: long f(long a) */\nstatic inline long fresh(long a)\n{\n\treturn a;\n}\n\n// long g(long b)\nlong other(long (*p)(long), long a)\n{\n\treturn p(a);\n}\n'
     assert list(search.helpers_apart(t)[1]) == ['fresh', 'other'] and search.helpers_apart(t)[0].startswith('/* write it here: long f(long a) */\n')
+
+
+def test_a_given_version_is_measured_and_searched_before_the_model(run, monkeypatch):
+    from h2mb import runners, search
+    assert not run(builds=9).begin()                                        # cold: there is nothing yet
+    r = run('warm', builds=9)
+    assert not r.begin() and r.best[1]['dist'] == 1 and r.builds == 0       # no search on this machine
+    text = r.opening()
+    assert 'The version in the workspace, measured' in text and 'aligned 1' in text
+    r = run('warm', builds=9)
+
+    def found(ref, start, minutes, keep=3, ideas=()):
+        os.makedirs(os.path.join(ref.work, 'search'), exist_ok=True)
+        t = workspace.read(os.path.join(ref.work, 'src/a.cpp'))
+        workspace.write(os.path.join(ref.work, 'search', '1.cpp'), t.replace('return (x + 1) * 3;', 'long y = x + 1; return y * 3;'))
+        return [os.path.join(ref.work, 'search', '1.cpp')], '5 variants'
+    monkeypatch.setattr(search, 'available', lambda *a: True)
+    monkeypatch.setattr(search, 'run', found)
+    called = []
+    monkeypatch.setitem(runners.ALL, 'fake', lambda ref, **k: called.append(1))
+    u = runners.relay(r, [('fake', dict(runner='fake'))])
+    assert r.done and r.sound and r.builds == 0 and not called and u['output'] == 0

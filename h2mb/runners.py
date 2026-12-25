@@ -341,6 +341,8 @@ ALL = dict(claude=claude, codex=codex, gemini=gemini, opencode=opencode, api=api
 
 def relay(ref, team):
     """Runs the models of a team one after the other on the same work, each with an equal share of the budget, until one has a match."""
+    if hasattr(ref, 'begin') and ref.begin():                  # solved without a model
+        return Usage(input=0, output=0, turns=0)
     if len(team) == 1:
         return ALL[team[0][1]['runner']](ref, **{k: v for k, v in team[0][1].items() if k != 'runner'}) or {}
     total, whole = Usage(parts=[]), dict(ref.limits)
