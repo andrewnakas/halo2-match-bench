@@ -158,6 +158,7 @@ def test_a_session_that_got_long_is_followed_by_a_fresh_one(program, monkeypatch
     from h2mb import expert, referee
     monkeypatch.setattr(referee, 'Referee', expert.Expert)
     monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
+    monkeypatch.setattr('h2mb.verdict.whole_game', lambda ref, tree: (dict(target=True, lost=[]), None))
     monkeypatch.setattr(expert, 'SESSION', 6000)
     r, u, log = program([['read_file', dict(path='src/a.cpp')]] * 60, [SOLVE, ['score', {}], ['submit', {}]])
     assert r.verdict(full=False)['solved'] and 'broken' not in u and r.session == 2 and len(log) == 2
@@ -170,6 +171,7 @@ def test_a_team_hands_over(bench, monkeypatch):
     from h2mb import expert, referee
     monkeypatch.setattr(referee, 'Referee', expert.Expert)
     monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
+    monkeypatch.setattr('h2mb.verdict.whole_game', lambda ref, tree: (dict(target=True, lost=[]), None))
     saw = []
 
     def small(ref, model):

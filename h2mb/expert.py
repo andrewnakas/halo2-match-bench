@@ -62,6 +62,7 @@ class Expert(Referee):
         self.by_source, self.by_code, self.real = {}, collections.OrderedDict(), 0
         self.same = ''
         self.shown, self.session, self.searched, self.found, self.kit_text = 0, 1, set(), '', None
+        self.confirmed, self.sound, self.held = {}, None, 0         # what a match breaks, by its files; the last match that breaks nothing
         workspace.write(os.path.join(self.work, 'NOTES.md'), '')
 
     # -- sessions: short memories, good notes ------------------------------------------------------------------------------------
@@ -145,7 +146,7 @@ class Expert(Referee):
 
     def _search_if_near(self):
         from . import search
-        if not self.best or self.best[1]['match'] or self.best[1]['dist'] > NEAR or code_of(self.best[1]) in self.searched or not search.available(self.cfg, self.task):
+        if not self.best or self.best[1]['match'] or not self.best[1].get('dist') or self.best[1]['dist'] > NEAR or code_of(self.best[1]) in self.searched or not search.available(self.cfg, self.task):
             return False
         self.found = self._search(6)
         return True
@@ -170,7 +171,7 @@ class Expert(Referee):
                 if t is not None:
                     workspace.write(os.path.join(self.work, rel), t)
         return 'From the best version (aligned %d) it tried %s. %s\n%s' % (
-            before, said, 'It found a MATCH, which is now in the workspace: call submit.' if after['match'] else 'Better: aligned %d.' % after['dist']
+            before, said, 'It found a MATCH, which is now in the workspace.' + self._confirm() if after['match'] else 'Better: aligned %d.' % after['dist']
             if after['dist'] < before else 'Nothing better: small edits of this version are used up. Another reading of the source is needed.',
             '\n'.join(table.split('\n')[:len(paths)]))
 
@@ -268,8 +269,8 @@ class Expert(Referee):
         return super().say(r) + ('\n(%s)' % self.same if self.same else '')
 
     def t_try_files(self, files):
-        text, before = super().t_try_files(files), len(self.by_code)
-        return text + '\n%d different codes so far; history lists them' % before
+        text = super().t_try_files(files)
+        return text + '\n%d different codes so far; history lists them' % len(self.by_code) + self._confirm()
 
     def t_history(self):
         """Every different code so far, best first."""
@@ -278,6 +279,48 @@ class Expert(Referee):
         out += ['%5d  %7d  %5d  %10d  %4d  %5d  %s' % (x['n'], x['r']['dist'], x['r']['lock'], x['r']['sem'], x['r']['size'], x['times'], x['label'])
                 for x in rows[:40]]
         return '\n'.join(out) + '\n' + self.budget()
+
+    # -- a match is only one if the rest of the game still matches ---------------------------------------------------------------
+
+    def t_score(self):
+        return super().t_score() + self._confirm()
+
+    def _confirm(self):
+        """The whole game is built for every new match, off the clock: a model should hear what it broke while it can still repair it."""
+        if not self.best or not self.best[1]['match']:
+            return ''
+        files = self.best[2]
+        key = hashlib.sha1(repr(sorted((k, plain(v) if v else '') for k, v in files.items())).encode('latin1', 'replace')).hexdigest()
+        if key not in self.confirmed:
+            from . import verdict
+            kept = {rel: workspace.read(p) for rel, p in ((rel, os.path.join(self.tree.root, rel)) for rel in {*self.tree.touched, *files}) if os.path.exists(p)}
+            for rel, t in files.items():
+                if t is not None:
+                    self.tree.put(rel, t)
+            with self.clock_stopped():
+                game, error = verdict.whole_game(self, self.tree.root)
+            for rel, t in kept.items():
+                self.tree.put(rel, t)
+            self.confirmed[key] = ['the build of the whole game failed: ' + str(error)[-300:]] if error or not game else game['lost'] + ([] if game['target'] else ['the function itself'])
+            self.event('confirm', lost=self.confirmed[key][:20])
+        lost = self.confirmed[key]
+        if not lost:
+            self.sound = self.best
+            return '\n[checked: the whole game was built, and no other function is lost. Call submit.]'
+        if self.sound:
+            self.best = self.sound
+            return '\n[this match breaks other functions (%s); an earlier one breaks none and is kept: call submit]' % _names(lost)
+        return ('\n[checked: NOT SOLVED YET. In the whole game this version breaks functions that matched before: %s. Look at what it changed besides the body: the signature must '
+                'stay as the program declares it, without a calling convention or parameter types of your own; a header, a helper or a flag line that others use must stay as it was. '
+                'Repair that and score again.]' % _names(lost))
+
+    def t_submit(self):
+        if self.best and self.best[1]['match'] and not self.sound and self.held < 2 and self.builds < self.limits['builds'] and self.minutes() < self.limits['minutes']:
+            self.held += 1
+            said = self._confirm()
+            if not self.sound:
+                return 'Not submitted.' + said
+        return super().t_submit()
 
     # -- what is left, and what to do about it -----------------------------------------------------------------------------------
 
@@ -322,6 +365,10 @@ def regions(ours, retail, gap=6):
 
 REG = listing.REGISTERS
 MEMORY = re.compile(r'\[e[sb]p[^\]]*\]')
+
+
+def _names(lost):
+    return ', '.join('0x' + v.lstrip('0') if re.fullmatch(r'[0-9a-f]{8}', v) else v for v in lost[:12]) + (' and %d more' % (len(lost) - 12) if len(lost) > 12 else '')
 
 
 def pairs(ours, retail):

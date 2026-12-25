@@ -355,7 +355,7 @@ def relay(ref, team):
         if u.get('broken'):
             total['broken'] = u['broken']
             break
-        if ref.best and ref.best[1]['match']:
+        if ref.best and ref.best[1]['match'] and ref.sound:
             break
         ref.done = False                                      # it may have submitted what it had
         ref.session += 1

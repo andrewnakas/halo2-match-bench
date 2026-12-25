@@ -46,7 +46,7 @@ EXPERT = FULL + '''
 The starter kit below holds the retail listing, everything the function calls, the types and its closest matched relatives: do not collect them again. /work/guides/EXPERT.md
 says what to do about each kind of difference and which tool to use when; read it before your first repair.
 
-1. Write the function from the kit in the manner of its relatives, and score it.
+1. Write the function from the kit in the manner of its relatives, and score it. Keep the signature exactly as the task's comment gives it: its callers depend on it.
 2. diagnose names the first kind of difference to work on. examples shows matched source for a place that you cannot explain.
 3. Let a script write many variants and measure them with try_files. A build that gives code you have seen before is free.
 4. Under 30 wrong rows, search tries thousands of small edits by itself. Do not do by hand what it can do; think about what it cannot: types, helpers, the shape of the code.

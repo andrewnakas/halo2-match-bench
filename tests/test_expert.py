@@ -1,6 +1,6 @@
 import pytest
 
-from h2mb import expert, listing, referee
+from h2mb import expert, listing, referee, verdict, workspace
 
 CODE = '#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { %s }\n'
 
@@ -9,6 +9,7 @@ CODE = '#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { %s }\n'
 def run(bench, monkeypatch):
     monkeypatch.setattr(referee, 'Referee', expert.Expert)
     monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
+    monkeypatch.setattr(verdict, 'whole_game', lambda ref, tree: (dict(target=True, lost=['00003000'] if '__stdcall' in workspace.read(tree + '/src/a.cpp') else []), None))
     return bench
 
 
@@ -120,3 +121,18 @@ def test_the_search_starts_by_itself_and_looks_once(run, monkeypatch):
 def test_regions():
     a, b = rows('push esi', 'inc eax', 'nop', 'ret'), rows('push esi', 'dec eax', 'nop', 'ret')
     assert expert.regions(a, b) == [(0, 7)] and expert.regions(a, a) == []
+
+
+def test_a_match_that_breaks_others_is_told_at_once(run):
+    r = run(builds=9)
+    good = CODE % 'long y = x + 1; return y * 3;'
+    r.call('write_file', dict(path='src/a.cpp', text=good.replace('long function_2000', 'long __stdcall function_2000')))
+    text = r.call('score')[1]
+    assert 'MATCH' in text and 'NOT SOLVED YET' in text and '0x3000' in text and not r.sound
+    assert 'Not submitted' in r.call('submit')[1] and not r.done
+    r.call('write_file', dict(path='src/a.cpp', text=good))
+    assert 'no other function is lost' in r.call('score')[1] and r.sound
+    r.call('write_file', dict(path='src/a.cpp', text=good.replace('long function_2000', 'long __stdcall  function_2000')))
+    assert 'an earlier one breaks none' in r.call('score')[1] and '__stdcall' not in r.best[2]['src/a.cpp']
+    r.call('submit')
+    assert r.done and r.verdict(full=False)['solved']

@@ -1,0 +1,13 @@
+# Twelve tasks outside `lite`, to tune a harness on. Do not tune on `lite`: that is the test.
+1995a0   # 407
+e0c70    # 245
+2deb20   # 336, physics library
+31be80   # 377, physics library
+146e30   # 411
+1fb510   # 473
+318c10   # 581, physics library
+12ce00   # 658
+1ba090   # 861
+117dd0   # 880
+36b50    # 1,014
+1822f0   # 1,243
