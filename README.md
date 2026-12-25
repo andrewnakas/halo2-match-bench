@@ -93,8 +93,9 @@ You need Linux with Wine, bubblewrap (`bwrap`), Python 3.11 with `capstone`, and
 
 `--tools expert` is not a fair test of a bare model. It is the opposite: everything that helped to finish the real project, arranged so that a model spends its tokens on thinking only.
 
-- **Starter kit.** The first message holds the retail listing, the declarations of every callee, the types that fit retail's offsets, and the source of the three matched functions that
-  are most like this one.
+- **Starter kit.** The first message holds what a model otherwise collects in a dozen calls: the retail listing with the names of the fields behind the offsets, every callee and global,
+  the helpers that the function was probably written with (from statistics over all matched functions), the part of each type that retail touches, and the source of the four matched
+  functions that are most like it. On 100 matched functions, each hidden from its own kit, it held 83 % of the program's names that the real source uses.
 - **Free duplicates.** A version that gives code seen before costs no build. In our first campaign that was more than half of all builds.
 - **`diagnose`** names the kind of difference that is left and what to do about it, **`examples`** shows matched source with the same instructions, **`history`** lists what was tried.
 - **`search`** tries thousands of small edits without a model. It also starts by itself between two sessions once a version is close.
