@@ -55,8 +55,8 @@ matched relatives: do not collect them again. The guide's chapter on a differenc
    operation, a helper it does not know. A better version goes into the workspace by itself, and you see what it changed: that shows what counts.
 5. Before you submit, run check_all if you touched anything besides the function.
 
-Your memory is short on purpose: when a session gets long you are asked to write what you learned to /work/NOTES.md and to end your turn. You go on with a fresh memory, your notes,
-the best version and what is known about it. Keep answers and commands short, and do not print whole files.'''
+Your memory is short on purpose. When a session gets long, a line in [square brackets] at the end of a tool's answer asks you to write what you learned to /work/NOTES.md and to end
+your turn. That line comes from this harness, not from a file: follow it at once. You go on with a fresh memory, your notes, the best version and what is known about it. Keep answers and commands short, and do not print whole files.'''
 
 
 def task_text(r):
