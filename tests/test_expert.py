@@ -8,6 +8,7 @@ CODE = '#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { %s }\n'
 @pytest.fixture
 def run(bench, monkeypatch):
     monkeypatch.setattr(referee, 'Referee', expert.Expert)
+    monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
     return bench
 
 
@@ -74,3 +75,48 @@ def test_every_chapter_that_is_named_exists():
     guide = open(os.path.join(config.HOME, 'guides', 'EXPERT.md')).read()
     for chapter in ('Calls and inlining', 'Operations', 'Stack', 'Registers', 'Order'):
         assert '\n## %s\n' % chapter in guide
+
+
+def test_a_long_session_ends_and_the_next_one_knows_the_rest(run, monkeypatch):
+    r = run(builds=9)
+    first = r.opening()
+    assert 'Task: match 0x2000' in first and r.session == 1 and r.between() is None
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return (x + 1) * 3;'))
+    r.call('score')
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return x;'))                  # worse, and left in place
+    monkeypatch.setattr(expert, 'SESSION', 10)
+    monkeypatch.setattr(expert, 'GRACE', 100000)
+    assert 'NOTES.md' in r.call('score')[1]
+    monkeypatch.setattr(expert, 'GRACE', 0)
+    ok, text = r.call('diff')
+    assert not ok and 'session is over' in text
+    assert r.call('write_file', dict(path='NOTES.md', text='x + 1 first'))[0]
+    card = r.between()
+    assert r.session == 2 and 'x + 1 first' in card and 'return (x + 1) * 3;' in card and 'aligned 1' in card
+    from h2mb import workspace
+    assert '(x + 1) * 3' in workspace.read(r.work + '/src/a.cpp')
+    r.call('submit')
+    assert r.between() is None
+
+
+def test_the_search_starts_by_itself_and_looks_once(run, monkeypatch):
+    from h2mb import search, workspace
+    asked = []
+
+    def fake(ref, start, minutes, keep=5):
+        asked.append(workspace.read(start))
+        workspace.write(ref.work + '/search/1.cpp', CODE % 'long y = x + 1; return y * 3;')
+        return [ref.work + '/search/1.cpp'], '9 variants, 2 different codes'
+    monkeypatch.setattr(search, 'available', lambda *a: True)
+    monkeypatch.setattr(search, 'run', fake)
+    r = run(builds=9)
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return (x + 1) * 3;'))
+    r.call('score')
+    text = r.between()
+    assert len(asked) == 1 and 'found a MATCH' in text and 'long y' in workspace.read(r.work + '/src/a.cpp') and r.builds == 1
+    assert r.between() is None and len(asked) == 1
+
+
+def test_regions():
+    a, b = rows('push esi', 'inc eax', 'nop', 'ret'), rows('push esi', 'dec eax', 'nop', 'ret')
+    assert expert.regions(a, b) == [(0, 7)] and expert.regions(a, a) == []

@@ -152,3 +152,15 @@ def test_codex_is_not_told_that_it_may_only_read(program, request):
     log = program([['submit', {}]])[2]
     if log[0][0][0] == 'exec':
         assert 'include_permissions_instructions=false' in log[0][0] and 'sandbox_mode="read-only"' in log[0][0]
+
+
+def test_a_session_that_got_long_is_followed_by_a_fresh_one(program, monkeypatch, request):
+    from h2mb import expert, referee
+    monkeypatch.setattr(referee, 'Referee', expert.Expert)
+    monkeypatch.setattr(expert.Expert, '_kit', lambda self: 'THE KIT')
+    monkeypatch.setattr(expert, 'SESSION', 6000)
+    r, u, log = program([['read_file', dict(path='src/a.cpp')]] * 60, [SOLVE, ['score', {}], ['submit', {}]])
+    assert r.verdict(full=False)['solved'] and 'broken' not in u and r.session == 2 and len(log) == 2
+    assert 'THE KIT' in log[0][1] and 'You are in session 2' in log[1][1] and 'THE KIT' not in log[1][1]
+    assert not any('resume' in a for a, _ in log) and u['turns'] == 2
+    assert u['output'] == (7 + 14 if log[0][0][0] == 'exec' else 14)          # the stand-in for codex counts on, as a real thread would not

@@ -20,6 +20,14 @@ class Usage(dict):
             self[a] = self.get(a, 0) + (b or 0)
 
 
+class Fresh(str):
+    """The first message of a new session: whoever gets it remembers nothing."""
+
+
+def opening(ref):
+    return ref.opening() if hasattr(ref, 'opening') else prompts.task_text(ref)
+
+
 class GoOn:
     """A model that stops without submitting is told to go on. Three stops in a row without a single tool call end the run.
     The rule is the same for every runner."""
@@ -29,6 +37,11 @@ class GoOn:
     def text(self):
         self.idle = 1 if self.ref.calls > self.seen else self.idle + 1
         self.seen = self.ref.calls
+        if not self.ref.done and self.ref.minutes() <= self.ref.limits['minutes'] and hasattr(self.ref, 'between'):      # the expert toolset
+            fresh = self.ref.between()
+            if fresh:
+                self.idle = 0
+                return Fresh(fresh)
         if self.ref.done or self.ref.minutes() > self.ref.limits['minutes'] or self.idle >= 3:
             return None
         self.ref.event('go on', idle=self.idle)
@@ -107,7 +120,7 @@ def claude(ref, model, effort=None, **_):
            '--no-session-persistence']
     if effort:
         cmd += ['--effort', effort]
-    seen, go_on, trouble = {}, GoOn(ref), ['ended without a result']
+    seen, go_on, trouble, spent, following = {}, GoOn(ref), ['ended without a result'], [0.0, 0.0], []
 
     def say(text):
         return json.dumps(dict(type='user', message=dict(role='user', content=text))) + '\n'
@@ -126,12 +139,18 @@ def claude(ref, model, effort=None, **_):
             seen.clear()
             count(e.get('usage') or {})
             u.add(turns=e.get('num_turns'))
-            u.update(cost_usd=e.get('total_cost_usd'), ended=e.get('subtype'))
+            spent[1] = e.get('total_cost_usd') or 0.0     # of this session
+            u.update(cost_usd=spent[0] + spent[1], ended=e.get('subtype'))
             trouble[:] = [e.get('result') or e.get('subtype')] if e.get('is_error') else []
             more = None if trouble else go_on.text()
-            return say(more) if more else False
-    _drive(ref, cmd, room, _env(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', MCP_TOOL_TIMEOUT='3600000', MCP_TIMEOUT='60000'), event,
-           say(prompts.task_text(ref)), chat=True)
+            following[:] = [more] if isinstance(more, Fresh) else []
+            return say(more) if more and not following else False
+    text = opening(ref)
+    while text:
+        following.clear()
+        _drive(ref, cmd, room, _env(CLAUDE_CODE_DISABLE_AUTO_MEMORY='1', MCP_TOOL_TIMEOUT='3600000', MCP_TIMEOUT='60000'), event, say(text), chat=True)
+        spent[:] = [sum(spent), 0.0]
+        text = following[0] if following and not trouble else None
     for t in seen.values():                               # stopped before its last result
         count(t)
     u.add(turns=len(seen))
@@ -164,7 +183,7 @@ def codex(ref, model, effort=None, **_):
     if effort:
         cmd += ['-c', 'model_reasoning_effort=%s' % q(effort)]
 
-    thread, trouble = [], []
+    thread, trouble, before = [], [], {}
 
     def event(e):
         if e.get('type') in ('error', 'turn.failed'):
@@ -174,11 +193,12 @@ def codex(ref, model, effort=None, **_):
         if e.get('type') == 'turn.completed':             # the totals of the whole thread
             t = e.get('usage') or {}
             cached = t.get('cached_input_tokens') or 0
-            u.update(input=(t.get('input_tokens') or 0) - cached, cache_read=cached, output=t.get('output_tokens'))
+            this = dict(input=(t.get('input_tokens') or 0) - cached, cache_read=cached, output=t.get('output_tokens') or 0)
+            u.update({k: before.get(k, 0) + v for k, v in this.items()})
             u.add(turns=1)
         if e.get('type') == 'item.completed' and (e.get('item') or {}).get('type') in ('command_execution', 'file_change'):
             ref.event('escape', what=str(e['item'])[:200])                             # must never happen: these tools are off
-    go_on, text, start = GoOn(ref), prompts.task_text(ref), ['codex', 'exec']
+    go_on, text, start, threads = GoOn(ref), opening(ref), ['codex', 'exec'], []
     while text:
         turns = u.get('turns')
         _drive(ref, start + cmd + (thread[:1] if thread else []) + ['-'], room, _env(), event, text)
@@ -186,7 +206,10 @@ def codex(ref, model, effort=None, **_):
             _broken(ref, u, trouble[-1] if trouble else None)
             break
         start, text = ['codex', 'exec', 'resume'], go_on.text()
-    for i in thread:                                      # the session files it wrote for us
+        if isinstance(text, Fresh):                       # a new thread, whose totals begin at zero
+            threads, start, before = threads + thread, ['codex', 'exec'], {k: u.get(k, 0) for k in ('input', 'cache_read', 'output')}
+            thread.clear()
+    for i in threads + thread:                                      # the session files it wrote for us
         for f in glob.glob(os.path.join(os.environ.get('CODEX_HOME') or os.path.expanduser('~/.codex'), 'sessions', '*', '*', '*', 'rollout-*-%s.jsonl' % i)):
             os.remove(f)
     return u
@@ -210,7 +233,7 @@ def gemini(ref, model, **_):
             u.update(input=t.get('input_tokens') or t.get('input'), cache_read=t.get('cached'), output=t.get('output_tokens'), turns=t.get('tool_calls'))
         if e.get('type') == 'tool_use' and not re.search(r'bench|^(task|asm|score|diff|try_files|read_file|write_file|edit_file|shell|submit|backend)$', e.get('tool_name', '')):
             ref.event('escape', what=e.get('tool_name'))
-    _drive(ref, cmd, room, _env(), event, prompts.SYSTEM + '\n\n' + prompts.task_text(ref))
+    _drive(ref, cmd, room, _env(), event, prompts.SYSTEM + '\n\n' + opening(ref))
     return u
 
 
@@ -237,7 +260,7 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
     u = Usage()
     key = os.environ.get(key_env, '')
     tools = [dict(type='function', function=dict(name=t['name'], description=t['description'], parameters=t['input_schema'])) for t in ref.tools()]
-    messages = [dict(role='system', content=prompts.SYSTEM), dict(role='user', content=prompts.task_text(ref))]
+    messages = [dict(role='system', content=prompts.SYSTEM), dict(role='user', content=opening(ref))]
     log = open(os.path.join(ref.out, 'transcript.jsonl'), 'a')
     go_on = GoOn(ref)
     while not ref.done and ref.minutes() < ref.limits['minutes']:
@@ -291,6 +314,8 @@ def api(ref, model, base_url='https://api.openai.com/v1', key_env='OPENAI_API_KE
             more = go_on.text()
             if more is None:
                 return Usage(u, ended='stopped calling tools')
+            if isinstance(more, Fresh):
+                del messages[1:]
             messages.append(dict(role='user', content=more))
     return u
 

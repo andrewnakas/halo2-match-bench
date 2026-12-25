@@ -14,6 +14,9 @@ from . import carve, listing, workspace
 from .referee import Over, Referee, unpack
 
 REBATE = 4                     # so many builds in all, for each one of the budget
+SESSION = 110_000              # characters that a model has been shown when its session should end (about 35,000 tokens)
+GRACE = 25_000                 # and so many more until the tools refuse
+NEAR = 30                      # rows: from here on the search without a model is worth its time
 
 
 def plain(text):
@@ -58,6 +61,171 @@ class Expert(Referee):
         super().__init__(cfg, task, track, out, 'expert', limits)
         self.by_source, self.by_code, self.real = {}, collections.OrderedDict(), 0
         self.same = ''
+        self.shown, self.session, self.searched, self.found, self.kit_text = 0, 1, set(), '', None
+        workspace.write(os.path.join(self.work, 'NOTES.md'), '')
+
+    # -- sessions: short memories, good notes ------------------------------------------------------------------------------------
+
+    def call(self, tool, args=None):
+        over = self.shown > SESSION + GRACE
+        if over and tool not in ('submit', 'budget') and 'NOTES' not in str(args):
+            self.calls += 1
+            return False, 'This session is over. Write what you learned to /work/NOTES.md and end your turn: you go on at once with a fresh memory, the notes and the best version.'
+        ok, text = super().call(tool, args)
+        self.shown += len(text) + len(str(args or ''))
+        if self.shown > SESSION and tool not in ('submit', 'budget') and not self.done:
+            text += '\n\n[Your memory for this session is nearly full. Write what you learned (what helped, what did nothing, what to try next) to /work/NOTES.md, make sure ' \
+                    'that your best version is in place, and end your turn. You go on at once with a fresh memory.]'
+        return ok, text
+
+    def opening(self):
+        """The first message of a session: the task, and the kit or what is known by now."""
+        from . import prompts
+        text = prompts.task_text(self)
+        if self.kit_text is None:
+            self.kit_text = self._kit()
+        body = '\n\n' + self.kit_text if self.session == 1 else self.card()
+        self.shown = len(text) + len(body)
+        self.event('session', n=self.session, chars=self.shown)
+        return text + body
+
+    def _kit(self):
+        from . import examples, kit
+        try:
+            self.idx = examples.index(self.cfg, self.reference)
+            rows = [x.loose for x in examples.Retail(self.cfg).rows(self.va, self.task['size'])]
+            return kit.build(self, self.t_asm(), rows, self.idx)
+        except Exception as e:                                # a machine without the game file at hand, or a test
+            self.idx = None
+            self.event('kit', error=repr(e)[:200])
+            return '# Retail\n' + self.t_asm()
+
+    def between(self):
+        """Called when the model has stopped. Runs the search if it is worth it. Returns the opening of the next session, or None to go on in the same one."""
+        if self.done:
+            return None
+        searched = self._search_if_near()
+        if not searched and self.shown <= SESSION:
+            return None
+        self.session += 1
+        return self.opening()
+
+    def card(self):
+        """Where the work stands, for a model that remembers nothing."""
+        out = ['# You are in session %d. This is what your earlier sessions left' % self.session]
+        notes = workspace.read(os.path.join(self.work, 'NOTES.md')).strip()
+        out.append('## Your notes\n' + (notes[-6000:] or '(none)'))
+        if self.found:
+            out.append('## The search without a model\n' + self.found)
+        if self.best:
+            _, r, files = self.best
+            for rel, t in files.items():                      # the workspace goes back to the best version
+                if t is not None:
+                    workspace.write(os.path.join(self.work, rel), t)
+            self.last = r
+            out.append('## The best version, now in the workspace: score %d, aligned %d, operations %d\n```cpp\n%s\n```' % (
+                r['lock'], r['dist'], r['sem'], self._function(files.get(self.cut.source) or '')))
+            out.append('## What is left\n' + self.t_diagnose())
+            out.append('## The rows\n' + self.t_diff())
+            out.append('## Tried so far\n' + '\n'.join(self.t_history().split('\n')[:14]))
+        out.append('The starter kit (retail listing, callees, types, relatives) is in /work/KIT.md: read the parts you need.')
+        workspace.write(os.path.join(self.work, 'KIT.md'), self.kit_text or '')
+        return '\n\n' + '\n\n'.join(out)
+
+    def _function(self, text):
+        m = re.search(r'^//\s*@retail 0x0*%x\b' % self.va, text, re.M | re.I)
+        if not m:
+            return '(it is not in the file)'
+        try:
+            return text[m.start():carve.match(text, text.index('{', m.end())) + 1]
+        except ValueError:
+            return text[m.start():m.start() + 6000]
+
+    # -- the search without a model -----------------------------------------------------------------------------------------------
+
+    def _search_if_near(self):
+        from . import search
+        if not self.best or self.best[1]['match'] or self.best[1]['dist'] > NEAR or code_of(self.best[1]) in self.searched or not search.available(self.cfg, self.task):
+            return False
+        self.found = self._search(6)
+        return True
+
+    def _search(self, minutes):
+        from . import search
+        _, r, files = self.best
+        self.searched.add(code_of(r))
+        for rel, t in files.items():
+            if t is not None:
+                workspace.write(os.path.join(self.work, rel), t)
+        self.tree.apply(self.work, self.base)
+        with self.clock_stopped():
+            paths, said = search.run(self, os.path.join(self.work, self.cut.source), minutes)
+        before, builds = r['dist'], self.builds
+        table = self.t_try_files([p[len(self.work) + 1:] for p in paths]) if paths else ''
+        self.builds = builds                                  # its versions cost the model nothing
+        after = self.best[1]
+        self.event('search', said=said, before=before, after=after['dist'], match=after['match'])
+        if after['match']:
+            for rel, t in self.best[2].items():
+                if t is not None:
+                    workspace.write(os.path.join(self.work, rel), t)
+        return 'From the best version (aligned %d) it tried %s. %s\n%s' % (
+            before, said, 'It found a MATCH, which is now in the workspace: call submit.' if after['match'] else 'Better: aligned %d.' % after['dist']
+            if after['dist'] < before else 'Nothing better: small edits of this version are used up. Another reading of the source is needed.',
+            '\n'.join(table.split('\n')[:len(paths)]))
+
+    def t_search(self, minutes=6):
+        """Thousands of small edits of the best version, tried without you."""
+        from . import search
+        if not search.available(self.cfg, self.task):
+            return 'The search is not set up on this machine.'
+        if not self.best:
+            return 'Nothing that builds yet: call score first.'
+        if code_of(self.best[1]) in self.searched:
+            return 'It has already searched around the best version. Give it a different one: a better or another form.'
+        self.found = self._search(max(1, min(15, int(minutes))))
+        return self.found
+
+    # -- examples ----------------------------------------------------------------------------------------------------------------
+
+    def t_examples(self, start=None, end=None):
+        """Matched functions with the same instructions as retail has at a place."""
+        from . import examples
+        if self.kit_text is None:
+            self.kit_text = self._kit()
+        if not getattr(self, 'idx', None):
+            return 'No examples on this machine.'
+        retail = unpack(self.last['retail']) if self.last and self.last['ok'] else None
+        masked = examples.Retail(self.cfg).rows(self.va, self.task['size'])
+        if start is not None:
+            lo, hi = int(str(start), 0), int(str(end), 0) if end is not None else int(str(start), 0) + 40
+            places = [[x.loose for x in masked if lo <= x.offset < hi]]
+        elif retail:
+            places = [[x.loose for x in masked if a <= x.offset < b] for a, b in regions(unpack(self.last['ours']), retail)[:3]]
+        else:
+            return 'Give a start and an end (offsets in retail), or build something first.'
+        out, had = [], {self.va}
+        for rows in places:
+            length, hits = examples.at_place(self.idx, rows, had, 2)
+            if not hits:
+                out.append('No matched function has %s in one piece.' % ' ; '.join(rows[:4]))
+            for va, k in hits:
+                t = examples.source_of(self.work, self.idx, va, 45)
+                if t:
+                    had.add(va)
+                    out.append('0x%x has %d of these rows in one piece (from its row %d): %s' % (va, length, k, t))
+        return '\n\n'.join(out)
+
+    def t_diff(self, context=1, start=None, end=None):
+        """Only the first places that differ: the whole listing is what costs most."""
+        r = self.last
+        if start is None and end is None and r and r['ok'] and not r['match']:
+            places = regions(unpack(r['ours']), unpack(r['retail']))
+            if len(places) > 4:
+                text = super().t_diff(context, places[0][0], places[3][1])
+                return text[:9000] + '\n... %d more places: %s. Give start and end to see one.' % (
+                    len(places) - 4, ', '.join('+%#x..+%#x' % p for p in places[4:16]))
+        return super().t_diff(context, start, end)[:14000]
 
     # -- builds that bring nothing are free ------------------------------------------------------------------------------------
 
@@ -135,6 +303,21 @@ class Expert(Referee):
         lost = ', '.join('0x' + v.lstrip('0') for v in game['lost'][:20])
         return ('The function %s in the whole game.\n' % ('matches' if game['target'] else 'does NOT match') +
                 ('No other function is lost.' if not lost else 'LOST, they matched before: %s. Such a version does not count as solved.' % lost) + '\n' + self.budget())
+
+
+def regions(ours, retail, gap=6):
+    """The places of retail that differ, as offsets with a little around them; places close together are one."""
+    m = SequenceMatcher(None, [r.exact for r in ours], [r.exact for r in retail], autojunk=False)
+    out = []
+    for tag, _, _, j1, j2 in m.get_opcodes():
+        if tag == 'equal':
+            continue
+        a, b = max(0, j1 - 2), min(len(retail) - 1, j2 + 2)
+        if out and a - out[-1][1] <= gap:
+            out[-1][1] = b
+        else:
+            out.append([a, b])
+    return [(retail[a].offset, retail[b].offset + 1) for a, b in out]
 
 
 REG = listing.REGISTERS

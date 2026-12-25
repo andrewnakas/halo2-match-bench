@@ -43,9 +43,17 @@ a solution.'''
 EXPERT = FULL + '''
 
 ## Work like an expert
-Read /work/guides/EXPERT.md first: it says which tool to use when. In short: asm, then write the function from its types and helpers; score; diagnose; work on
-the first kind of difference that it names; let a script write the variants and measure them with try_files. A build that gives code you have seen
-before is free. Before you submit, run check_all if you touched anything besides the function.'''
+The starter kit below holds the retail listing, everything the function calls, the types and its closest matched relatives: do not collect them again. /work/guides/EXPERT.md
+says what to do about each kind of difference and which tool to use when; read it before your first repair.
+
+1. Write the function from the kit in the manner of its relatives, and score it.
+2. diagnose names the first kind of difference to work on. examples shows matched source for a place that you cannot explain.
+3. Let a script write many variants and measure them with try_files. A build that gives code you have seen before is free.
+4. Under 30 wrong rows, search tries thousands of small edits by itself. Do not do by hand what it can do; think about what it cannot: types, helpers, the shape of the code.
+5. Before you submit, run check_all if you touched anything besides the function.
+
+Your memory is short on purpose: when a session gets long you are asked to write what you learned to /work/NOTES.md and to end your turn. You go on with a fresh memory, your notes,
+the best version and what is known about it. Keep answers and commands short, and do not print whole files.'''
 
 
 def task_text(r):
@@ -91,6 +99,11 @@ FULL_TOOLS = [
 ]
 
 EXPERT_TOOLS = [
+    _tool('search', 'Tries thousands of small edits of your best version by itself, without a word from you: order of statements and operands, names, casts, loops, helpers. '
+          'Worth it under about 30 wrong rows. Its time and builds are free. It looks round each version once.',
+          minutes=dict(type='integer', description='6 if left out, at most 15')),
+    _tool('examples', 'Matched functions that have the same instructions as retail at a place, with their source. Without arguments: for the first places that still differ. Free.',
+          start=dict(type='string', description='retail offset, such as 0x120'), end=dict(type='string')),
     _tool('diagnose', 'Says what kinds of difference the last build still has (calls, operations, stack, registers, order), in the order to work on them, and '
           'which chapter of the guide belongs to each. Free.'),
     _tool('history', 'Every different code that your builds gave so far, best first. Free. Look here before you try a thing again.'),
