@@ -498,6 +498,13 @@ def pairs(ours, retail):
                 yield from ((None, y) for y in b[y1:y2])
 
 
+def shape(rows):
+    """(exits, plain jumps, conditional jumps, loops)."""
+    text = [x.text.split('    ;')[0] for x in rows]
+    back = {m[1] for x, t in zip(rows, text) for m in [re.match(r'j\w+ \+(0x[0-9a-f]+)$', t)] if m and int(m[1], 16) <= x.offset}
+    return sum(t.startswith('ret') for t in text), sum(t.startswith('jmp') for t in text), sum(t.startswith('j') and not t.startswith('jmp') for t in text), len(back)
+
+
 def inputs(rows):
     """The registers that the function reads before it writes them, up to its first call: its arguments in registers."""
     written, read = {'esp', 'ebp'}, set()
@@ -553,6 +560,9 @@ def diagnosis(ours, retail, r, notes={}):
     if fewer or more:
         section('CALLS: other functions are called, or are expanded in place',
                 (['retail calls, yours does not: ' + names(fewer)] if fewer else []) + (['yours calls, retail does not: ' + names(more)] if more else []), 'Calls and inlining')
+    a, b = shape(ours), shape(retail)
+    if a[0] != b[0] or a[1] != b[1] or a[3] != b[3] or abs(a[2] - b[2]) > 1:
+        section('SHAPE: the ways through the code differ', ['retail: %d ret, %d jmp, %d conditional jumps, %d loops' % b, 'yours:  %d ret, %d jmp, %d conditional jumps, %d loops' % a], 'Shape')
     if left_ours or left_retail:
         where = lambda rows, notes={}: ', '.join('+%#x %s%s' % (x.offset, x.text.split('    ;')[0], ' (%s)' % notes[x.offset] if x.offset in notes else '') for x in rows[:6])
         section('OPERATIONS: %d only in retail, %d only in yours' % (len(left_retail), len(left_ours)),

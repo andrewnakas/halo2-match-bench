@@ -257,3 +257,12 @@ def test_arguments_in_registers():
     assert inputs(rows('push ecx', 'mov ecx, dword ptr [g_4e0300]', 'mov eax, ebx', 'push esi', 'mov esi, dword ptr [eax]', 'call x', 'mov eax, edi')) == {'ebx'}
     assert inputs(rows('push ebx', 'mov ebx, dword ptr [esp + 8]', 'xor eax, eax', 'mov al, bl')) == set()
     assert inputs(rows('cmp byte ptr [ecx + 4], dl', 'sete al')) == {'ecx', 'edx'}
+
+
+def test_diagnosis_sees_another_shape():
+    from h2mb.expert import diagnosis
+    from h2mb.listing import Row
+    rows = lambda *t: [Row(k, x, x, x) for k, x in enumerate(t)]
+    ours, retail = rows('test eax, eax', 'je +0x3', 'inc ecx', 'ret'), rows('test eax, eax', 'je +0x4', 'inc ecx', 'ret', 'ret')
+    text, chapters = diagnosis(ours, retail, dict(match=False, dist=30))
+    assert chapters[0] == 'Shape' and 'retail: 2 ret' in text
