@@ -93,3 +93,13 @@ def test_the_compilers_time_does_not_count(bench, monkeypatch):
     assert during == [1.0] and r.minutes() == 1.0 and 'and 1 of 10 minutes' in r.budget()
     now[0] += 600
     assert not r.call('score')[0] and len(during) == 1
+
+
+def test_of_several_matches_the_last_counts(bench):
+    from h2mb import workspace
+    r = bench()
+    code = '#include "a.h"\n// @retail 0x2000\nlong function_2000(long x) { long y = x + 1; return y * 3; }%s\n'
+    workspace.write(r.work + '/variants/one.cpp', code % ' /* a trial */')
+    assert 'MATCH' in r.call('try_files', dict(files=['variants/one.cpp']))[1] and 'a trial' in r.best[2]['src/a.cpp']
+    r.call('write_file', dict(path='src/a.cpp', text=code % ' /* mine */'))
+    assert 'MATCH' in r.call('score')[1] and 'mine' in r.best[2]['src/a.cpp']

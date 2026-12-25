@@ -25,23 +25,29 @@ def whole_game(ref, tree):
 
 
 def lint(ref, files):
-    """The project's own first pass for forms that steer the compiler (tools/steer_lint.py)."""
-    tool = os.path.join(ref.reference, 'tools', 'steer_lint.py')
+    """The project's own first pass for forms that steer the compiler (tools/steer_lint.py; the finished tree's, if the start had none yet) on the
+    task's file, and rules.steering on every changed file."""
+    home = next((t for t in (ref.reference, ref.cfg.tree('final')) if os.path.exists(os.path.join(t, 'tools', 'steer_lint.py'))), None)
     new = files.get(ref.cut.source)
-    if not new or not os.path.exists(tool):
+    if not new:
         return None
-    a, b = os.path.join(ref.out, 'lint_old.cpp'), os.path.join(ref.out, 'lint_new.cpp')
     stub = re.sub(r'/\* TASK 0x.*?\*/', '// @retail 0x%x\n%s\n{\n}\n' % (ref.va, ref.cut.signature), ref.cut.hole, flags=re.S) if ref.track == 'cold' else ref.cut.start
-    workspace.write(a, stub)
-    workspace.write(b, new)
-    r = subprocess.run([ref.cfg.python, tool, '--old', a, '--new', b, '--address', '0x%x' % ref.va], cwd=ref.reference, capture_output=True, text=True,
-                       stdin=subprocess.DEVNULL, env={**os.environ, 'XDK_DIR': ref.cfg.toolchain['xdk_dir']})
-    os.remove(a)
-    os.remove(b)
-    text = r.stdout
-    extra = rules.steering(new, stub)
-    banned = [l.strip()[:160] for l in text.splitlines() if re.match(r'\s*banned\b', l) and '__assume' not in l]
-    return dict(banned=sorted(set(extra)) + banned[:8], clean=not extra and not banned)
+    old = {rel: workspace.read(p) for rel, p in ((rel, os.path.join(ref.reference, rel)) for rel in files) if os.path.exists(p)}
+    old[ref.cut.source] = stub
+    known = rules.old_declarations(workspace.read(os.path.join(f, n)) for top in ('src', 'include') for f, _, ns in os.walk(os.path.join(ref.reference, top))
+                                   for n in ns if n.endswith(('.c', '.cpp', '.h')))
+    extra = {name for rel, text in files.items() if text for name in rules.steering(text, old.get(rel, ''), known)}
+    banned = []
+    if home:
+        a, b = os.path.join(ref.out, 'lint_old.cpp'), os.path.join(ref.out, 'lint_new.cpp')
+        workspace.write(a, stub)
+        workspace.write(b, new)
+        r = subprocess.run([ref.cfg.python, os.path.join(home, 'tools', 'steer_lint.py'), '--old', a, '--new', b, '--address', '0x%x' % ref.va], cwd=home,
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, 'XDK_DIR': ref.cfg.toolchain['xdk_dir']})
+        os.remove(a)
+        os.remove(b)
+        banned = [l.strip()[:160] for l in r.stdout.splitlines() if re.match(r'\s*banned\b', l) and '__assume' not in l]
+    return dict(banned=sorted(extra) + banned[:8], clean=not extra and not banned, tool=bool(home))
 
 
 def settle(ref, full=True):

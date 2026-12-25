@@ -117,7 +117,7 @@ class Referee:
             return
         self.first = self.first or r
         key = (not r['match'], r['dist'], r['lock'])
-        if self.best is None or key < self.best[0]:
+        if self.best is None or key < self.best[0] or r['match']:       # of several matches the last: the one that is submitted
             files = {}
             for rel in changed:
                 p = os.path.join(self.tree.root, rel)

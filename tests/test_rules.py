@@ -18,3 +18,11 @@ def test_raw_code():
 def test_steering():
     assert rules.steering('#pragma inline_depth(0)') == ['#pragma'] and not rules.steering('#pragma pack(push, 1)')
     assert rules.steering('__declspec(noinline) f()') and not rules.steering('__assume(0)')
+
+
+def test_a_copied_old_declaration_is_not_new():
+    header = 'struct a {\n\t__declspec(noinline) void *function_22c330(long size);\n};\n#pragma auto_inline(off)\n'
+    known = rules.old_declarations([header])
+    assert not rules.steering(header.replace('#pragma auto_inline(off)', ''), '', known)
+    assert rules.steering(header, '', known) == ['#pragma']
+    assert rules.steering('__declspec(noinline) void function_1(void) {}', '', known) == ['__declspec(noinline)']

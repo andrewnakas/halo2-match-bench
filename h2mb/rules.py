@@ -31,6 +31,15 @@ def forbidden(new, old=''):
     return out
 
 
-def steering(new, old=''):
+def steering(new, old='', known=()):
+    """The forms in new that old has fewer of. known: declarations of the start's files (old_declarations): a copy of one is not new."""
     t, before = joined(new), joined(old)
+    t = '\n'.join(x for x in t.split('\n') if ' '.join(x.split()) not in known) if known else t
+    before = '\n'.join(x for x in before.split('\n') if ' '.join(x.split()) not in known) if known else before
     return [name for pattern, name in STEERS.items() if len(re.findall(pattern, t)) > len(re.findall(pattern, before))]
+
+
+def old_declarations(texts):
+    """Lines that declare a named function as noinline. Not #pragma: such a line says nothing about whom it is for."""
+    return {' '.join(x.split()) for t in texts if 'noinline' in t for x in joined(t).split('\n')
+            if re.search(r'__declspec\s*\(\s*noinline\s*\).*\b[A-Za-z_]\w*\s*\(', x)}

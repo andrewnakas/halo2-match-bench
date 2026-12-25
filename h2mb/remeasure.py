@@ -2,14 +2,15 @@
 
     python -m h2mb.remeasure [TASK...]
 
-The score itself (lock) is upstream's and must stay the same; a run where it does not is reported and left alone."""
+The score itself (lock) is upstream's and must stay the same; a run where it does not is reported and left alone. Solutions go through the lint again."""
 import glob
 import json
 import os
 import shutil
 import sys
+import types
 
-from . import calibrate, config, workspace
+from . import calibrate, config, verdict, workspace
 
 
 def main(argv):
@@ -36,6 +37,14 @@ def main(argv):
         if same:
             shutil.copyfile(f, f + '.before') if not os.path.exists(f + '.before') else None
             r['score'] = {k: x[k] for k in old}
+            if r['solved']:
+                cut = workspace.Cut(cfg.repo, t, r['track'])
+                files = {os.path.relpath(os.path.join(folder, n), best): workspace.read(os.path.join(folder, n)) for folder, _, names in os.walk(best) for n in names}
+                ref = types.SimpleNamespace(cfg=cfg, reference=cfg.tree('final' if r['track'] == 'cold' else t['set']), cut=cut, track=r['track'],
+                                            va=cut.va, out=os.path.dirname(f))
+                r['lint'] = verdict.lint(ref, files)
+                r['clean'] = bool(r['lint'] is None or r['lint']['clean'])
+                print('    lint', r['lint'], flush=True)
             json.dump(r, open(f, 'w'), indent=1)
 
 
