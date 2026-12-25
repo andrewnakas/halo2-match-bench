@@ -201,3 +201,25 @@ def test_helpers_that_retail_probably_holds():
     assert found[0][1] == 'get_thing' and found[0][3:] == (7, 7)
     assert not helpers.likely(m, {'field +0x18 dword': 7}, 111, 'src/a.cpp', {'something'})
     assert helpers.odds(40) != helpers.odds(10)
+
+
+def test_layout_of_a_record():
+    from h2mb import layout
+    types = {'v3': ('a.h', 'struct v3\n{\n\treal x, y, z;\n};'),
+             's': ('a.h', 'struct s\n{\n\tbyte unknown00[4];\n\tunion { word flags_4; struct { word a : 1; word : 3; word b : 12; }; };\n\tv3 where;\n\tvoid *next, *last;\n\tbool f(long a);\n\tshort list[3];\n};')}
+    size, align, fields = layout.Layouts(types).of('s')
+    at = {f[3]: f[0] for f in fields}
+    assert (size, align) == (0x24, 4)
+    assert at['flags_4'] == at['a'] == at['b'] == 4 and at['where.y'] == 0xc and at['last'] == 0x18 and at['list'] == 0x1c and 'f' not in at
+
+
+def test_fields_behind_registers():
+    from h2mb import fields, layout
+    import collections
+    # mov eax,[0x500000]; mov ecx,[eax+8]; mov dx,[ecx+4]; ret
+    code = bytes.fromhex('a100005000' '8b4808' '668b5104' 'c3')
+    types = {'list': ('a.h', 'struct list\n{\n\tlong a, b;\n\titem *first;\n};'), 'item': ('a.h', 'struct item\n{\n\tlong kind;\n\tshort count;\n};')}
+    found, roots, steps = fields.uses(code, 0x1000)
+    solved, known = fields.solve(found, roots, steps, layout.Layouts(types), collections.Counter(list=0, item=0), {0x500000: 'list'},
+                                 lambda d, n: 'item' if 'item *' in d and n == 'first' else None)
+    assert [fields.name_of(known, solved[u.web][0], u.offset, u.size) for u in found] == ['first', 'count']

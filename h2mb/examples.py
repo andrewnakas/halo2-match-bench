@@ -67,7 +67,7 @@ class Retail:
         return listing.rows(self.read(va, size), va, lambda v: ('g', False), lambda v, _: self.low <= v < self.high)
 
 
-def nearest(idx, rows, not_these=(), count=5):
+def nearest(idx, rows, not_these=(), count=5, bonus=lambda va: 1.0):
     """Matched functions that share the rarest sequences with these masked rows: [(weight, va)]."""
     code, grams, _ = idx
     weight = collections.Counter()
@@ -75,7 +75,7 @@ def nearest(idx, rows, not_these=(), count=5):
         hits = grams.get(g, ())
         for va in {va for va, _ in hits}:
             weight[va] += 1 / math.log(1.5 + len(hits))
-    score = [(w / math.sqrt(40 + len(code[va])), va) for va, w in weight.items() if va not in not_these]
+    score = [(bonus(va) * w / math.sqrt(40 + len(code[va])), va) for va, w in weight.items() if va not in not_these]
     return sorted(score, reverse=True)[:count]
 
 

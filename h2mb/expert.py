@@ -96,7 +96,7 @@ class Expert(Referee):
         from . import examples, kit
         try:
             self.idx = examples.index(self.cfg, self.reference)
-            rows = [x.loose for x in examples.Retail(self.cfg).rows(self.va, self.task['size'])]
+            rows = examples.Retail(self.cfg).rows(self.va, self.task['size'])
             return kit.build(self, self.t_asm(), rows, self.idx)
         except Exception as e:                                # a machine without the game file at hand, or a test
             self.idx = None

@@ -36,8 +36,10 @@ def run(ref, start, minutes, keep=3, ideas=()):
 
 def batch(ref, files):
     """Many versions that differ only inside the function, in one link: {file: dict(d, code, error)}, or None if this machine or task cannot."""
+    if ref.task['set'] != 'game':
+        return _batch_object(ref, files) if available(ref.cfg, ref.task) else None
     tool = os.path.join(os.path.dirname(os.path.expanduser(ref.cfg.tools.get('qd', ''))), 'qdbatch.py')
-    if ref.task['set'] != 'game' or not os.path.exists(tool):
+    if not os.path.exists(tool):
         return None
     room = ref.batch_room = getattr(ref, 'batch_room', None) or tempfile.mkdtemp(prefix='h2mb-batch-')
     start = os.path.join(ref.tree.root, ref.cut.source)
@@ -58,6 +60,27 @@ def batch(ref, files):
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
     return None if '_fatal' in r else r
+
+
+def _batch_object(ref, files):
+    """The same for a file that is compiled by itself: h2m measures them one after the other in one process. Its figures stand for the code."""
+    out = {}
+    for k in range(0, len(files), 60):
+        part = files[k:k + 60]
+        try:
+            r = subprocess.run([*ref.cfg.wrapper, ref.cfg.python, os.path.expanduser(ref.cfg.tools['h2m']), 'score', ref.task['id'], *part], cwd=ref.tree.root, env=_env(ref),
+                               capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1500)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        lines = [l for l in r.stdout.splitlines() if l.strip()]
+        for p in part:
+            line = next((l for l in lines if l.rstrip().endswith(os.path.basename(p))), '')
+            m = re.search(r'dist\s+(\d+)', line)
+            if 'MATCH' in line or m:
+                out[p] = dict(d=0 if 'MATCH' in line else int(m[1]), code=line[:line.rindex(os.path.basename(p))].rsplit('  ', 1)[0].strip())
+            elif line:
+                out[p] = dict(error=re.sub(r'^.*?(?=error C)|\s+\S*$', '', line)[:200])
+    return out if len(out) == len(files) else None
 
 
 def outside(text, va):

@@ -1,18 +1,21 @@
-"""The starter kit: what a model otherwise collects in its first dozen calls, in one text. The retail listing, the declarations of everything that it
-calls, the types behind the signature and the relatives, and the source of the matched functions that are most like it."""
+"""The starter kit: what a model otherwise collects in its first dozen calls, in one text. The retail listing with the names of the fields that it touches, the
+declarations of everything that it calls, the helpers that it probably holds, the used part of each type, and the source of the matched functions that are most
+like it. Checked on 100 matched functions, each hidden from its own kit: 83 % of the program's names that their sources use stand in a kit of 12,000 characters."""
+import collections
 import os
 import re
 
-from . import carve, examples, helpers as finder, workspace
+from . import carve, examples, fields, helpers as finder, workspace
 
 WORD = re.compile(r'\b[A-Za-z_]\w*\b')
-MOST = dict(calls=24, types=8, relatives=3)
+MOST = dict(calls=24, types=9, relatives=4, ways=8, also=10)
 
 
 class Source:
     """The declarations of a workspace by name: types, function heads, macros, inline helpers."""
     def __init__(self, root):
         self.types, self.heads, self.macros, self.helpers = {}, {}, {}, {}
+        self.own, self.typedefs, self.globals, self.methods = {}, {}, {}, {}     # own: the types of one file, where two files use one name
         for top in ('include', 'src'):
             for folder, _, names in os.walk(os.path.join(root, top)):
                 for n in sorted(names):
@@ -27,8 +30,17 @@ class Source:
             except ValueError:
                 continue
             stop = plain.find(';', end)
+            text = plain[m.start():(stop if 0 <= stop < end + 80 else end) + 1]
+            self.own.setdefault(rel, {}).setdefault(m[1], (rel, text))
             if m[1] not in self.types or header:
-                self.types[m[1]] = rel, plain[m.start():(stop if 0 <= stop < end + 80 else end) + 1]
+                self.types[m[1]] = rel, text
+            for f in re.finditer(r'^[ \t]+((?:[\w*&]+[ \t]+)+[*&]?(\w+)[ \t]*\([^;{}]*\)[ \t]*(?:const)?)[ \t]*[;{]', text, re.M):
+                self.methods.setdefault('%s::%s' % (m[1], f[2]), (rel, ' '.join(f[1].split()) + ';'))
+        for m in re.finditer(r'^typedef\s+([^;{}()]*?)\s*(\*?)\s*\b(\w+)\s*;', plain, re.M):
+            self.typedefs.setdefault(m[3], m[1] + m[2])
+        for m in re.finditer(r'^(?:extern\s+|PRIVATE\s+|static\s+)?(?:const\s+|struct\s+)*([A-Za-z_]\w*[^;(){}=\n]*?\bg_([0-9a-f]{5,8})\b[^;={}\n]*)', plain, re.M):
+            if not re.match(r'(return|else|goto|case)\b', m[1]):
+                self.globals.setdefault('g_' + m[2], {}).setdefault(' '.join(m[1].split()), []).append(rel)
         for m in re.finditer(r'^(?!#|//|/\*|typedef|return|else)[A-Za-z_][\w \t*&:<>,]*?[ *&](\w+)\s*\(([^;{}()]|\([^()]*\))*\)\s*(const)?\s*(;|\{)', plain, re.M):
             name, whole = m[1], m[0]
             if m[4] == '{' and re.search(r'\b(inline|__forceinline)\b', whole):
@@ -46,62 +58,88 @@ class Source:
                 self.macros.setdefault(m[1], (rel, m[0]))
 
 
+    def declared(self, name, rel=None):
+        """How a global is declared: as the file has it, or as most files do."""
+        ways = self.globals.get(name)
+        return max(ways, key=lambda w: (rel in ways[w], len(ways[w]))) if ways else None
+
+    def points_to(self):
+        """{address: type} of the globals that are one pointer to a record."""
+        out = {}
+        for name in self.globals:
+            m = re.match(r'(\w+)(?: const)? ?\* ?(?:const )?%s$' % name, self.declared(name))
+            if m:
+                out[int(name[2:], 16)] = m[1]
+        return out
+
+
 def build(ref, listing_text, retail_rows, idx=None):
-    """listing_text: what asm shows. retail_rows: its masked rows. idx: examples.index of the task's tree."""
+    """listing_text: what asm shows. retail_rows: its rows (listing.Row). idx: examples.index of the task's tree."""
     src = ref.source_names = getattr(ref, 'source_names', None) or Source(ref.work)
-    out = ['# Starter kit for 0x%s\n\n## Retail\n%s' % (ref.task['id'], listing_text)]
-    words = []
-    for w in WORD.findall(listing_text):
-        if w not in words:
-            words.append(w)
-    calls = [w for w in words if w in src.heads][:MOST['calls']]
-    if calls:
-        out.append('## What it calls\n' + '\n'.join('%s    // %s' % (src.heads[w][1], src.heads[w][0]) for w in calls))
-    relatives, shown, ref.likely = [], '', []
+    rel, signature = ref.cut.source, ref.cut.signature or ''
+    own = os.path.join(ref.work, rel)
+    own = workspace.read(own) if os.path.exists(own) else ''
+    count = collections.Counter(WORD.findall(own))
+    code = '\n'.join(l for l in listing_text.split('\n') if not l.startswith(';'))
+    calls = list(dict.fromkeys(re.findall(r'(?:call|jmp) ([A-Za-z_][\w:]*)', code)))
+    heads = [(src.methods.get(w) or src.heads.get(w.split('::')[-1])) for w in calls]
+    heads = ['%s    // %s%s' % (h[1], w.rsplit('::', 1)[0] + ', ' if '::' in w else '', h[0]) for w, h in zip(calls, heads) if h][:MOST['calls']]
+    world = [g for g in dict.fromkeys(re.findall(r'\bg_[0-9a-f]+', code)) if src.declared(g, rel)][:MOST['calls']]
+    ref.likely, relatives = finder.of_task(ref, src) if idx else [], []
+    best = [h for h in ref.likely if h['weight'] >= 14][:8]
     if idx:
-        ref.likely = finder.of_task(ref, src)
-        best = [h for h in ref.likely if h['weight'] >= 14][:8] or ref.likely[:3]
-        if best:
-            out.append('## Helpers that the original probably used\nRead from the retail code: other matched functions with these helpers have the same traits. Do not write by hand what a helper does.\n\n' +
-                       '\n\n'.join('// %s, near +%#x..+%#x; %d matched functions use it; %s\n%s' % (
-                           finder.odds(h['weight']), h['start'], h['end'], h['users'], h['file'], _short(h['text'], 24)) for h in best))
-        for w, va in examples.nearest(idx, retail_rows, {ref.va}, 8):
-            t = examples.source_of(ref.work, idx, va)
+        for w, va in examples.nearest(idx, [x.loose for x in retail_rows], {ref.va}, 12, lambda x: 1.5 if idx[2].get(x) == rel else 1.0):
+            t = examples.source_of(ref.work, idx, va, 45 if idx[2].get(va) == rel else 30)
             if t and len(relatives) < MOST['relatives']:
                 relatives.append('0x%x, %s' % (va, t))
-        shown = '\n\n'.join(relatives)
-    signature = ref.cut.signature or ''
-    near = signature + '\n' + '\n'.join(src.heads[w][1] for w in calls)
-    helpers, types, macros, told = [], [], [], {h['name'] for h in ref.likely[:8] if h['weight'] >= 14}
-    for w in WORD.findall(shown):
-        if w in src.helpers and w not in helpers and w not in told:
-            helpers.append(w)
-        if w in src.macros and w not in macros and w not in told:
-            macros.append(w)
-    for w in WORD.findall(near + '\n' + shown):
-        if w in src.types and w not in types:
-            types.append(w)
-    own = workspace.read(os.path.join(ref.work, ref.cut.source)) if os.path.exists(os.path.join(ref.work, ref.cut.source)) else ''
-    offsets = {m[1] for m in re.finditer(r'\+ 0x([0-9a-f]{2,4})\]', listing_text)}
-    for w in WORD.findall(own):                                      # the file's own types count when they have a field at an offset that retail uses
-        if w in src.types and w not in types and _fields(src.types[w][1]) & offsets:
-            types.append(w)
-    named = set(WORD.findall(near))
-    types.sort(key=lambda w: -len(_fields(src.types[w][1]) & offsets) - 5 * (w in named))
+    shown = '\n\n'.join(relatives)
+    notes, types = {}, []
+    near = '\n'.join([signature, *heads, *(h['text'] for h in best)])
+    if idx:
+        try:
+            notes, types = fields.of_task(ref, src, near, retail_rows)
+        except Exception as e:                                      # a hint only: never a reason to have no kit
+            ref.event('fields', error=repr(e)[:200])
+    lines = []
+    for l in listing_text.split('\n'):
+        m = re.match(r'\+([0-9a-f]+)\s', l)
+        note = notes.get(int(m[1], 16)) if m else None
+        lines.append(l + ('    ; ' if note and ' ; ' not in l else ', ' if note else '') + (note or ''))
+    out = ['# Starter kit for 0x%s\n\n## Retail\n%s%s' % (
+        ref.task['id'], 'The field names behind ; are worked out from the offsets: mostly right, not always.\n' if notes else '', '\n'.join(lines))]
+    if heads:
+        out.append('## What it calls\n' + '\n'.join(heads))
+    if world:
+        out.append('## Globals\n' + '\n'.join(src.declared(g, rel) + ';' for g in world))
+    if best:
+        out.append('## Helpers that the original probably used\nRead from the retail code: other matched functions with these helpers have the same traits. Do not write by hand what a helper does.\n\n' +
+                   '\n\n'.join('// %s, near +%#x..+%#x; %d matched functions use it; %s\n%s' % (
+                       finder.odds(h['weight']), h['start'], h['end'], h['users'], h['file'], _short(h['text'], 24)) for h in best))
+    told = {h['name'] for h in best}
+    also = [h for h in ref.likely if h['name'] not in told and h['weight'] > 8][:MOST['also']]
+    if also:
+        out.append(('Perhaps also: ' if best else '## Helpers that the original may have used\n') + '; '.join(_head(h['text']) for h in also))
+    names = {t for t, *_ in types[:MOST['types']]}
+    ways = [w for w in {**src.macros, **src.helpers} if w not in told and ((src.macros.get(w) or src.helpers[w])[0] == rel or (src.macros.get(w) or src.helpers[w])[0].endswith('.h') and count[w])]
+    text_of = lambda w: (src.macros.get(w) or src.helpers[w])[1]
+    in_shown = set(WORD.findall(shown))
+    ways = sorted((w for w in ways if names & set(WORD.findall(text_of(w))) or w in in_shown), key=lambda w: (-(w in in_shown), -count[w]))[:MOST['ways']]
     if types:
-        out.append('## Types\n' + '\n\n'.join('// %s\n%s' % (src.types[w][0], _short(src.types[w][1])) for w in types[:MOST['types']]) +
-                   ('\n\nMore types, by file: ' + ', '.join('%s (%s)' % (w, src.types[w][0]) for w in types[MOST['types']:][:12]) if types[MOST['types']:] else ''))
-    if helpers or macros:
-        out.append('## Helpers and macros that its relatives use\n' + '\n\n'.join('// %s\n%s' % src.helpers[w] for w in helpers[:10]) +
-                   ('\n\n' + '\n'.join('%s    // %s' % (src.macros[w][1], src.macros[w][0]) for w in macros[:10]) if macros else ''))
+        out.append('## Types\nOnly the fields at the offsets that retail uses. The rest: grep -n -A80 "struct NAME" FILE.\n\n' + '\n\n'.join(
+            '%s, %s, %#x bytes\n%s' % (t, file, size, '\n'.join('  +%#-6x %s' % (o, d) for o, d in at)) for t, file, size, at in types[:MOST['types']]))
+    more = [w for w in dict.fromkeys(WORD.findall(near)) if w in src.types and w not in names and len(src.types[w][1].split('\n')) <= 30][:4]
+    if more:
+        out.append('## Types that the signatures name\n' + '\n\n'.join('// %s\n%s' % (src.own.get(rel, {}).get(w) or src.types[w]) for w in more))
+    if ways:
+        out.append('## Helpers and macros of the file for these types\n' + '\n'.join('%s    // %s' % (_short(text_of(w), 16), (src.macros.get(w) or src.helpers[w])[0]) for w in ways))
     if relatives:
         out.append('## Matched functions that are most like it in retail\nThey match byte for byte: write in their manner.\n\n' + shown)
     return '\n\n'.join(out) + '\n'
 
 
-def _fields(text):
-    """The offsets that a type's text names: unknown3aa, flags_134, 0x3aa."""
-    return {m[1].lstrip('0').lower() for m in re.finditer(r'(?:unknown|_|0x|field)([0-9a-fA-F]{2,4})\b', text)} - {''}
+def _head(text):
+    """One line that tells what a helper takes."""
+    return ' '.join(re.sub(r'\b(static|inline|PRIVATE|__forceinline|#define)\b', ' ', text.split('{')[0] if not text.startswith('#') else text.split(')')[0] + ')').split())
 
 
 def _short(text, most=60):

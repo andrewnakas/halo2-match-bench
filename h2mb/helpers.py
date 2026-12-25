@@ -131,5 +131,5 @@ def of_task(ref, source):
     rows = retail.rows(ref.va, ref.task['size'])
     called = set(WORD.findall(' '.join(x.text for x in rows if x.text.startswith('call '))))
     found = likely(m, traits(retail, ref.va, ref.task['size']), ref.va, ref.cut.source,
-                   {w for w, (rel, _) in known.items() if (rel.endswith('.h') or w in own) and w not in called}, 12)
+                   {w for w, (rel, _) in known.items() if (rel.endswith('.h') or w in own) and w not in called}, 20)
     return [dict(name=w, weight=weight, users=k, start=rows[a].offset, end=rows[b].offset, text=known[w][1], file=known[w][0]) for weight, w, k, a, b in found]
