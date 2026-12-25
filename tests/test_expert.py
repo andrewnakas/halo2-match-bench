@@ -301,3 +301,12 @@ def test_versions_with_helpers_of_their_own_go_together():
     assert 'return twice(a);\n}\n\nlong last' in got[0] and re.search(r'return twice__v\w+\(a\);\n}\n\nlong last', got[1]) and re.search(r'return TWO__v\w+ \* a;', got[2])
     assert got[0].count('long other(long a)\n{\n\treturn twice(a);') == 1 and re.search(r'twice__v\w+\(long a\)\n{\n\treturn a \+ a;', got[0])
     assert search.together(own, [own.replace('long last', 'short last')], 0x2000) is None
+
+
+def test_plain_functions_come_along_and_marked_ones_stay():
+    from h2mb import search
+    own = 'long other(long a)\n{\n\treturn a;\n}\n\n// @retail 0x1000\nlong g(long a)\n{\n\treturn a;\n}\n\n// @retail 0x2000\nlong f(long a)\n{\n\treturn other(a);\n}\n'
+    more = own.replace('// @retail 0x2000', ' long fresh(long a)\n{\n\treturn a + 1;\n}\n\n// @retail 0x2000').replace('return other(a)', 'return fresh(a)')
+    assert search.together(own, [own, more], 0x2000)
+    assert 'g' not in search.helpers_apart(own)[1] and 'other' in search.helpers_apart(own)[1]
+    assert search.together(own, [own.replace('long g(long a)\n{\n\treturn a;', 'long g(long a)\n{\n\treturn 1;')], 0x2000) is None            # another function of the game

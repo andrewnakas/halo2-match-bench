@@ -18,6 +18,7 @@ from .referee import Over, Referee, unpack
 REBATE = 4                     # so many builds in all, for each one of the budget
 SESSION = 110_000              # characters that a model has been shown when its session should end (about 35,000 tokens)
 GRACE = 25_000                 # and so many more until the tools refuse
+ODD = 12                       # so many files that need a build of their own are built from one large batch
 NEAR = 60                      # rows: from here on the search without a model is worth its time
 
 
@@ -358,8 +359,14 @@ class Expert(Referee):
                 return None
             paths[p] = f
             texts[p] = t
-        start, moved = None, {p: p for p in paths}
+        start, moved, rest = None, {p: p for p in paths}, []
         if self.task['set'] == 'game' and any(search.outside(t, self.va) != own for t in texts.values()):      # they bring helpers of their own along
+            odd = [p for p, t in texts.items() if not search.together(here, [t], self.va)]         # they differ in more: one by one
+            if len(texts) - len(odd) < 4:
+                return None
+            for p in odd:
+                del texts[p], moved[p]
+                rest.append(paths.pop(p))
             same = search.together(here, [here, *texts.values()], self.va)
             if not same:
                 return None
@@ -390,10 +397,12 @@ class Expert(Referee):
                 table.append('%-32s same code as %s' % (paths[p], first[x['code']]))
         errors = collections.Counter(re.sub(r'^\s*\(\d+\)\s*:\s*', '', x['error']) for x in r.values() if x.get('error'))
         failed = [paths[p] for p, x in r.items() if x.get('error')]
-        head = '%d files in one link: %d different codes%s. The best ones, measured exactly:\n' % (len(files), len(first), ', %d do not compile' % len(failed) if failed else '')
+        head = '%d files in one link: %d different codes%s. The best ones, measured exactly:\n' % (len(paths), len(first), ', %d do not compile' % len(failed) if failed else '')
         exact = super().t_try_files(good[:2]) if good else ''
         return head + exact + ('\nAll:\n' + '\n'.join(table[:30]) + ('\n... %d more' % (len(table) - 30) if len(table) > 30 else '')) + (
-            '\nDo not compile: %s\n' % ', '.join(failed[:12]) + '\n'.join('  %dx %s' % (n, e) for e, n in errors.most_common(3)) if failed else '')
+            '\nDo not compile: %s\n' % ', '.join(failed[:12]) + '\n'.join('  %dx %s' % (n, e) for e, n in errors.most_common(3)) if failed else '') + (
+            '\n\nThese differ outside the function in more than helpers and were built one by one:\n' + super().t_try_files(rest[:ODD]) +
+            ('\nNot measured: %d more of that kind' % (len(rest) - ODD) if len(rest) > ODD else '') if rest else '')
 
     def _pointless(self, errors):
         line = re.sub(r'\(\d+\)|\d+', '', (errors or ['?'])[0])

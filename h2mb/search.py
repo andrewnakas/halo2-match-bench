@@ -97,11 +97,14 @@ def outside(text, va):
 HELPER = re.compile(r'^(?:(?:static|inline|PRIVATE|__forceinline|__inline)\b[^;{}#]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{|#define\s+(\w+))', re.M)
 
 
+PLAIN = re.compile(r'^[ \t]*(?!return\b|else\b|typedef\b|struct\b|class\b|union\b|enum\b|extern\b|case\b|namespace\b)[A-Za-z_][\w \t*&]*?[ \t*&](\w+)[ \t]*\([^;{}]*\)\s*(?:const\s*)?\{()', re.M)
+
+
 def helpers_apart(text):
-    """(text without its inline helpers and macros, {name: definition}): what a version may bring along of its own."""
+    """(text without its helpers and macros, {name: definition}): what a version may bring along of its own. Functions of the game, with their marker, stay."""
     out, defs, at = [], {}, 0
-    for m in HELPER.finditer(text):
-        if m.start() < at:
+    for m in sorted([*HELPER.finditer(text), *PLAIN.finditer(text)], key=lambda m: m.start()):
+        if m.start() < at or re.search(r'//\s*@retail[^\n]*\s*$', text[max(0, m.start() - 200):m.start()]):
             continue
         if m[1]:
             try:
