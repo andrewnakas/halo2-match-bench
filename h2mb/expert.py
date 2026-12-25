@@ -151,7 +151,7 @@ class Expert(Referee):
         self.found = self._search(6)
         return True
 
-    def _search(self, minutes):
+    def _search(self, minutes, ideas=()):
         from . import search
         _, r, files = self.best
         self.searched.add(code_of(r))
@@ -160,7 +160,7 @@ class Expert(Referee):
                 workspace.write(os.path.join(self.work, rel), t)
         self.tree.apply(self.work, self.base)
         with self.clock_stopped():
-            paths, said = search.run(self, os.path.join(self.work, self.cut.source), minutes)
+            paths, said = search.run(self, os.path.join(self.work, self.cut.source), minutes, ideas=ideas)
         before, builds = r['dist'], self.builds
         table = self.t_try_files([p[len(self.work) + 1:] for p in paths]) if paths else ''
         self.builds = builds                                  # its versions cost the model nothing
@@ -175,17 +175,24 @@ class Expert(Referee):
             if after['dist'] < before else 'Nothing better: small edits of this version are used up. Another reading of the source is needed.',
             '\n'.join(table.split('\n')[:len(paths)]))
 
-    def t_search(self, minutes=6):
-        """Thousands of small edits of the best version, tried without you."""
+    def t_search(self, minutes=6, ideas=()):
+        """Thousands of small edits of the best version, tried without you. ideas: rewrites of yours, whose combinations come first."""
         from . import search
         if not search.available(self.cfg, self.task):
             return 'The search is not set up on this machine.'
         if not self.best:
             return 'Nothing that builds yet: call score first.'
-        if code_of(self.best[1]) in self.searched:
-            return 'It has already searched around the best version. Give it a different one: a better or another form.'
-        self.found = self._search(max(1, min(15, int(minutes))))
-        return self.found
+        body, good, bad = self._function(self.best[2].get(self.cut.source) or ''), [], []
+        for i in list(ideas or [])[:40]:
+            old, new = (i.get('old'), i.get('new')) if isinstance(i, dict) else (i[0], i[1])
+            (good if old and new is not None and old in body and old != new else bad).append((str(old), str(new)))
+        if ideas and not good:
+            return 'None of the old texts stands in the function as the best version has it. Copy them from there, with their tabs.'
+        if not good and code_of(self.best[1]) in self.searched:
+            return ('It has already searched round the best version by itself. Give it ideas: 8 to 20 rewrites that mean the same (old, new), and it tries their combinations; '
+                    'or bring it a better or another form.')
+        self.found = self._search(max(1, min(15, int(minutes))), good)
+        return self.found + ('\nNot used, because the old text is not in the function: ' + '; '.join(repr(o[:50]) for o, _ in bad[:5]) if bad else '')
 
     # -- examples ----------------------------------------------------------------------------------------------------------------
 
@@ -313,6 +320,11 @@ class Expert(Referee):
         return ('\n[checked: NOT SOLVED YET. In the whole game this version breaks functions that matched before: %s. Look at what it changed besides the body: the signature must '
                 'stay as the program declares it, without a calling convention or parameter types of your own; a header, a helper or a flag line that others use must stay as it was. '
                 'Repair that and score again.]' % _names(lost))
+
+    def verdict(self, full=True):
+        from . import search
+        search.forget(self)
+        return super().verdict(full)
 
     def t_submit(self):
         if self.best and self.best[1]['match'] and not self.sound and self.held < 2 and self.builds < self.limits['builds'] and self.minutes() < self.limits['minutes']:

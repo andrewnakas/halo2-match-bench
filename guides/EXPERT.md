@@ -12,8 +12,9 @@ compiles. RULES.md beside this file is the short list of compiler rules; this fi
    objects. The original called the same helper everywhere. Code that writes a helper's work out by hand has other operations, other numbers and another order.
 3. **score, then diagnose.** Work on the first kind of difference that `diagnose` names: calls, operations, stack, registers, order. A later kind often repairs itself
    when an earlier one is right. Do not touch registers while operations are missing.
-4. **Make variants with a script, and many at once.** Write a Python script that produces whole files in /work/variants, then one `try_files`. Vary one idea per batch, and
-   combine the two best ideas in the next one.
+4. **Do not try small things one by one.** Collect 8 to 20 rewrites of single places that mean the same, and give them to `search` as `ideas` in one message. It tries each alone, then
+   pairs and triples (most matches need two or three edits together), then its own small edits. For changes that are no plain replacement, write a Python script that makes
+   whole files in /work/variants and measure them with one `try_files`.
 5. **Do not repeat yourself.** More than half of all builds of earlier runs gave code that had been seen before. Those are free here, but they tell you something: that edit
    does not reach the compiler's decision. `history` lists the different codes. After three batches without a new best, change the kind of idea, not the spelling.
 6. **Look at `aligned` and `operations`, not at `score`.** The score counts every row behind one inserted instruction as wrong. 200 can be one missing instruction.
@@ -31,6 +32,8 @@ compiles. RULES.md beside this file is the short list of compiler rules; this fi
 | which value lives in which register, retail against yours | `backend webs` | 1 build |
 | why a value got its register | `backend trace` | 1 build |
 | which single decision of the compiler would repair it | `backend whatif` (narrow it with --kind and --grep) | 1 build, slow |
+| whether some mixture of small rewrites matches | `search` with `ideas` | free, some minutes |
+| how matched functions write the same instructions | `examples` | free |
 | what was tried | `history` | free |
 | whether other functions still match | `check_all` | 3 builds |
 
@@ -123,9 +126,9 @@ Most attempts end here. What has worked, in this order:
 1. `diagnose`, then `webs`: how many different causes are there really? Ten rows are often one value.
 2. `whatif --kind` with the kind that fits. No repair by any single decision: the cause is earlier, in the expression, a type or a helper.
 3. Look at **matched relatives**: functions in the same file or of the same kind with the same sequence in retail (`asm` shows any function). Copy how their source is written.
-4. One script that makes every variant of one kind for the whole function: each local named or not, each helper written out or called, each pair of independent statements exchanged,
-   each `for` as a `while`. Fifty variants in one call cost less than ten thoughts about one.
-5. Combine: two edits that do nothing alone can match together. Take the three best different codes from `history` and try their edits in pairs.
+4. `search` with ideas: each local named or not, each helper written out or called, each `for` as a `while`, each index as a pointer, each field read again. Two edits that do
+   nothing alone can match together, and it tries them together.
+5. Read its answer: which of your ideas are in the best version? Think on in that direction and send the next ideas.
 6. Leave it and write the function again from the disassembly, without looking at your version. Then compare the two region by region, and keep the better of each.
 
 ## Not allowed

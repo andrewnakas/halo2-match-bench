@@ -104,7 +104,7 @@ def test_the_search_starts_by_itself_and_looks_once(run, monkeypatch):
     from h2mb import search, workspace
     asked = []
 
-    def fake(ref, start, minutes, keep=5):
+    def fake(ref, start, minutes, keep=5, ideas=()):
         asked.append(workspace.read(start))
         workspace.write(ref.work + '/search/1.cpp', CODE % 'long y = x + 1; return y * 3;')
         return [ref.work + '/search/1.cpp'], '9 variants, 2 different codes'
@@ -136,3 +136,18 @@ def test_a_match_that_breaks_others_is_told_at_once(run):
     assert 'an earlier one breaks none' in r.call('score')[1] and '__stdcall' not in r.best[2]['src/a.cpp']
     r.call('submit')
     assert r.done and r.verdict(full=False)['solved']
+
+
+def test_ideas_are_checked_and_combined(run, monkeypatch):
+    from h2mb import search
+    assert search.combine('a b a', [('a', 'x'), ('b', 'y')]) == ['x b a', 'a y a', 'a b x', 'x y a', 'x b x', 'a y x', 'x y x']
+    got = []
+    monkeypatch.setattr(search, 'available', lambda *a: True)
+    monkeypatch.setattr(search, 'run', lambda ref, start, minutes, keep=3, ideas=(): (got.append(ideas), ([], '5 variants'))[1])
+    r = run(builds=9)
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return (x + 1) * 3;'))
+    r.call('score')
+    assert 'None of the old texts' in r.call('search', dict(ideas=[dict(old='zzz', new='y')]))[1] and not got
+    text = r.call('search', dict(ideas=[dict(old='(x + 1)', new='(1 + x)'), dict(old='zzz', new='y')]))[1]
+    assert got == [[('(x + 1)', '(1 + x)')]] and 'Not used' in text
+    assert 'Give it ideas' in r.call('search')[1]

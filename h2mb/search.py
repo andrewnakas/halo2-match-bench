@@ -7,6 +7,7 @@ tool folder, named in bench.toml:
 
 run() returns the best versions as whole source files, best first. The caller measures them again with the judge."""
 import glob
+import itertools
 import json
 import os
 import re
@@ -15,18 +16,29 @@ import subprocess
 import tempfile
 import time
 
+from . import carve
+
 
 def available(cfg, task):
     return os.path.exists(os.path.expanduser(cfg.tools.get('qd' if task['set'] == 'game' else 'h2m', '')))
 
 
-def run(ref, start, minutes, keep=5):
-    """start: the path of a whole source file. Returns (paths of the best versions, a line about the search)."""
+def run(ref, start, minutes, keep=3, ideas=()):
+    """start: the path of a whole source file. ideas: pairs (old text, new text) inside the function, whose combinations are tried first.
+    Returns (paths of the best versions, a line about the search)."""
     room = tempfile.mkdtemp(prefix='h2mb-search-')
     try:
-        return (_game if ref.task['set'] == 'game' else _object)(ref, start, minutes, keep, room)
+        return (_game if ref.task['set'] == 'game' else _object)(ref, start, minutes, keep, room, list(ideas))
     finally:
         shutil.rmtree(room, ignore_errors=True)
+
+
+def forget(ref):
+    """Removes the reduced images of the run's searches."""
+    name = getattr(ref, 'search_images', None)
+    for s in 'abc' if name else '':
+        subprocess.run([ref.cfg.python, os.path.expanduser(ref.cfg.tools['h2m']), 'scratch', 'rm', '--scratch', '%s_%s' % (name, s)], cwd=ref.tree.root, env=_env(ref),
+                       capture_output=True, stdin=subprocess.DEVNULL)
 
 
 def _env(ref):
@@ -34,19 +46,20 @@ def _env(ref):
     return {**backend._env(ref), 'JRT': ref.tree.root}
 
 
-def _game(ref, start, minutes, keep, room):
+def _game(ref, start, minutes, keep, room, ideas):
     cfg, name = ref.cfg, 'h2mb-qd-' + os.path.basename(ref.tree.root)
     env = {**_env(ref), 'QD_WORK': room, 'QD_NAME': name}
-    tool, out = os.path.expanduser(cfg.tools['qd']), os.path.join(room, 'out')
+    tool, out, more = os.path.expanduser(cfg.tools['qd']), os.path.join(room, 'out'), []
+    if ideas:
+        open(os.path.join(room, 'ideas.txt'), 'w', encoding='latin1').write('\n====\n'.join('%s\n----\n%s' % i for i in ideas))
+        more = ['--alts', os.path.join(room, 'ideas.txt'), '--alt-weight', '14']
     try:
-        r = subprocess.run([cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '2', '--stop-on-match'],
+        r = subprocess.run([cfg.python, tool, ref.task['id'], start, '--out', out, '--minutes', str(minutes), '--budget', '1000000', '--drain', '1', '--stop-on-match', *more],
                            cwd=room, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 1500)
         said = r.stdout + r.stderr[-800:]
     except subprocess.TimeoutExpired as e:
         said = 'the search did not end in time ' + str(e)[:200]
-    for s in 'abc':                                        # its reduced images
-        subprocess.run([cfg.python, os.path.expanduser(cfg.tools['h2m']), 'scratch', 'rm', '--scratch', '%s_%s' % (name, s)], cwd=ref.tree.root, env=env,
-                       capture_output=True, stdin=subprocess.DEVNULL)
+    ref.search_images = name                               # they stay for the next search of this run: forget() removes them
     n = re.search(r'stage-1 variants (\d+)', said)
     codes = re.search(r'stage-1 distinct codes (\d+)', said)
     found = sorted(glob.glob(out + '/match_*.cpp')) + [p for p in [out + '/best.cpp'] if os.path.exists(p)]
@@ -61,10 +74,59 @@ def _game(ref, start, minutes, keep, room):
     return paths, '%s variants, %s different codes' % (format(int(n[1]), ','), format(int(codes[1]), ',') if codes else '?')
 
 
-def _object(ref, start, minutes, keep, room):
+def combine(text, ideas, most=160):
+    """Every idea alone at each of its places, then pairs, then triples."""
+    single, out = [], []
+    for old, new in ideas:
+        at = text.find(old)
+        while at >= 0 and old and len(single) < 60:
+            single.append((at, at + len(old), new))
+            at = text.find(old, at + 1)
+    for size in (1, 2, 3):
+        for c in itertools.combinations(sorted(single), size):
+            if all(x[1] <= y[0] for x, y in zip(c, c[1:])):
+                t = text
+                for lo, hi, new in reversed(c):
+                    t = t[:lo] + new + t[hi:]
+                out.append(t)
+                if len(out) >= most:
+                    return out
+    return out
+
+
+def _ideas_object(ref, start, ideas, room):
+    """The combinations of a model's ideas for one object, measured by h2m. Returns the best file, or start."""
+    cfg, text = ref.cfg, open(start, encoding='latin1').read()
+    a = re.search(r'^//\s*@retail 0x0*%x\b' % ref.va, text, re.M | re.I).start()
+    b = carve.match(text, text.index('{', a)) + 1
+    files = []
+    for n, t in enumerate(combine(text[a:b], ideas)):
+        files.append('%s/idea%03d.cpp' % (room, n))
+        open(files[-1], 'w', encoding='latin1').write(text[:a] + t + text[b:])
+    best = (None, start)
+    for k in range(0, len(files), 40):
+        r = subprocess.run([*cfg.wrapper, cfg.python, os.path.expanduser(cfg.tools['h2m']), 'score', ref.task['id'], *files[k:k + 40]], cwd=ref.tree.root, env=_env(ref),
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1800)
+        for line in r.stdout.splitlines():
+            f = re.search(r'(idea\d+)\.cpp', line)
+            m = re.search(r'lock\s+(\d+)\s+dist\s+(\d+)', line)
+            if f and ('MATCH' in line or m):
+                key = (0, 0) if 'MATCH' in line else (int(m[2]), int(m[1]))
+                if best[0] is None or key < best[0]:
+                    best = key, '%s/%s.cpp' % (room, f[1])
+    return best[1], len(files), best[0]
+
+
+def _object(ref, start, minutes, keep, room, ideas):
     """One object at a time: h2m's beam search. It writes its finds beside its own notes: only what is new there is ours."""
-    cfg, began = ref.cfg, time.time()
+    cfg, first, tried = ref.cfg, [], 0
     tool = os.path.expanduser(cfg.tools['h2m'])
+    if ideas:
+        start, tried, key = _ideas_object(ref, start, ideas, room)
+        first = [start] if key else []
+        if key == (0, 0):
+            return _collect(ref, first, keep), '%d combinations of your ideas' % tried
+    began = time.time()
     try:
         r = subprocess.run([*cfg.wrapper, cfg.python, tool, 'search', ref.task['id'], '--start', start, '--time', str(int(60 * minutes)), '--jobs', '2'], cwd=ref.tree.root,
                            env=_env(ref), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60 * minutes + 1500)
@@ -75,13 +137,13 @@ def _object(ref, start, minutes, keep, room):
     folder = os.path.normpath(os.path.join(ref.tree.root, m[1])) if m else None
     new = [p for p in glob.glob(folder + '/*.cpp') if os.path.getmtime(p) >= began - 1] if folder else []
     new.sort(key=os.path.getmtime, reverse=True)                      # every find is better than the one before it
-    paths = _collect(ref, new, keep)
+    paths = _collect(ref, new + first, keep)
     for p in new:
         os.remove(p)
     n = re.findall(r'(\d+) candidates scored', said)
     if not m:
         return paths, 'the search failed: ' + ' '.join(said.split())[-400:]
-    return paths, '%s variants, %d better ones' % (n[-1] if n else 'its', len(new))
+    return paths, '%s variants, %d better ones%s' % (n[-1] if n else 'its', len(new), ', and %d combinations of your ideas' % tried if tried else '')
 
 
 def _collect(ref, found, keep):

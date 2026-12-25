@@ -49,7 +49,8 @@ says what to do about each kind of difference and which tool to use when; read i
 1. Write the function from the kit in the manner of its relatives, and score it. Keep the signature exactly as the task's comment gives it: its callers depend on it.
 2. diagnose names the first kind of difference to work on. examples shows matched source for a place that you cannot explain.
 3. Let a script write many variants and measure them with try_files. A build that gives code you have seen before is free.
-4. Under 30 wrong rows, search tries thousands of small edits by itself. Do not do by hand what it can do; think about what it cannot: types, helpers, the shape of the code.
+4. When the operations are nearly right, call search with 8 to 20 ideas in one message: rewrites of single places that mean the same. It tries all their pairs and triples, and
+   thousands of small edits, while you spend nothing. Do not try such things one by one. Think about what it cannot do: types, helpers, the shape of the code.
 5. Before you submit, run check_all if you touched anything besides the function.
 
 Your memory is short on purpose: when a session gets long you are asked to write what you learned to /work/NOTES.md and to end your turn. You go on with a fresh memory, your notes,
@@ -99,8 +100,11 @@ FULL_TOOLS = [
 ]
 
 EXPERT_TOOLS = [
-    _tool('search', 'Tries thousands of small edits of your best version by itself, without a word from you: order of statements and operands, names, casts, loops, helpers. '
-          'Worth it under about 30 wrong rows. Its time and builds are free. It looks round each version once.',
+    _tool('search', 'Tries thousands of versions of your best one by itself, without a word from you. Give it ideas: 8 to 20 rewrites of single places that mean the same (a value named '
+          'or not, a helper or its text, an index or a pointer, a loop kind, a test the other way round, a type). It tries each alone, then all pairs and triples, then small edits of its '
+          'own on the best of them. This costs you one message instead of fifty. Its time and builds are free.',
+          ideas=dict(type='array', description='rewrites inside the function', items=dict(type='object', required=['old', 'new'], properties=dict(
+              old=dict(type='string', description='the text as it stands in the function, tabs included'), new=dict(type='string')))),
           minutes=dict(type='integer', description='6 if left out, at most 15')),
     _tool('examples', 'Matched functions that have the same instructions as retail at a place, with their source. Without arguments: for the first places that still differ. Free.',
           start=dict(type='string', description='retail offset, such as 0x120'), end=dict(type='string')),
