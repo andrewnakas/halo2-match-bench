@@ -1,5 +1,5 @@
-state/
-runs/
+state
+runs
 bench.toml
 __pycache__/
 *.pyc
