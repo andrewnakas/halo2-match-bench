@@ -35,6 +35,18 @@ Running a model on both tool sets shows what the tools are worth to it.
 - **progress**: for what was not solved, the share of the way that was covered.
 - builds, minutes and tokens per solved function.
 
+## First results
+
+`lite` (12 functions), `core`, one attempt each with 60 builds and 30 minutes, 24 December 2026:
+
+| Model | `warm` solved | `warm` progress | `cold` solved | `cold` progress |
+| --- | ---: | ---: | ---: | ---: |
+| Claude Opus 5.6 | 3 of 12 | 64% | 2 of 12 | 87% |
+| Claude Opus 5.5 | 0 of 12 | 42% | 2 of 12 | 79% |
+| GPT-6.1-Sol (low effort, its default) | 0 of 12 | 47% | 2 of 12 | 82% |
+
+This is a first look, not a ranking. The benchmark was written with Claude Opus 5.6, one of the models in the table. [All numbers, and their limits](docs/RESULTS.md).
+
 ## Why the result can be trusted
 
 - **Every model has the same tools and the same text.** Programs such as Claude Code or Codex run with their own tools switched off.
