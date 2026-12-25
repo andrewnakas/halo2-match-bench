@@ -77,6 +77,27 @@ Rows that only one side has. Read them as a sentence: what does retail compute t
 - **x87 against SSE:** `real` locals against intermediate `double`; a value returned from a function comes in st(0).
 - **push/pop of esi, edi, ebx in another place:** a value lives longer in one of the versions. That is a register matter: see below.
 
+## Shape
+
+What the code looks like is not how it was written. These figures were counted over the matched functions of this program (40 to 1,500 bytes; for loops, those with one loop). The
+starter kit names the ones that apply to your function.
+
+| In retail | In the source |
+| --- | --- |
+| several `ret`, no return value | no `return` at all in 81 % of 819 functions: the compiler copied the common end. if / else, or one condition with &&, and the common end once |
+| several `ret`, a value is returned | one single `return` in 75 % of 2,011 functions, and then in 92 % a result variable that the branches set |
+| a loop with its test at the end and once before it | `for` 57 %, `while` 38 %, `do` 5 % |
+| a loop with its test only at the end | still `for` in 70 %, `do` 15 %, `while` 14 %: the compiler knew that the first test is true |
+| a loop that jumps back without a test | `while` 76 %, `for` 19 % |
+| a loop that counts down to its test | two of three count up in the source |
+| a jump table; a chain of `sub`/`dec` and `je` | `switch` in 94 % and 92 % |
+| `cmp`, `je`, `cmp`, `je` | an `if` with \|\| or an else-if chain in 86 % |
+| `neg`, `sbb` | `x ? a : b` |
+| `xor`, `and`, `xor` | a computed value that is put into a bit field |
+| the same few instructions before two exits | written once in the source |
+
+So write early returns only if nothing else fits. If your version has a `jmp` where retail has a second copy of the end, or the reverse, change the shape first: everything behind it moves.
+
 ## Stack
 
 The frame is packed by fixed rules (measured). Declaration order, names and the order of first use do not count.
