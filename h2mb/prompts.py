@@ -47,7 +47,7 @@ The starter kit below holds the retail listing, everything the function calls, t
 says what to do about each kind of difference and which tool to use when; read it before your first repair.
 
 1. Write the function from the kit in the manner of its relatives, and score it. Keep the signature exactly as the task's comment gives it: its callers depend on it.
-2. diagnose names the first kind of difference to work on. examples shows matched source for a place that you cannot explain.
+2. score also tells you what kinds of difference are left (diagnose), in the order to work on them. examples shows matched source for a place that you cannot explain.
 3. Let a script write many variants and measure them with try_files. A build that gives code you have seen before is free.
 4. When the operations are nearly right, call search with 8 to 20 ideas in one message: rewrites of single places that mean the same. It tries all their pairs and triples, and
    thousands of small edits, while you spend nothing. Do not try such things one by one. Think about what it cannot do: types, helpers, the shape of the code.

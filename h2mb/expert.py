@@ -335,7 +335,10 @@ class Expert(Referee):
     # -- a match is only one if the rest of the game still matches ---------------------------------------------------------------
 
     def t_score(self):
-        return super().t_score() + self._confirm()
+        text, r = super().t_score(), self.last
+        if r and r['ok'] and not r['match'] and not self.same:
+            text += '\n\n' + self.t_diagnose()[:1800]
+        return text + self._confirm()
 
     def _confirm(self):
         """The whole game is built for every new match, off the clock: a model should hear what it broke while it can still repair it."""
