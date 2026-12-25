@@ -350,26 +350,35 @@ class Expert(Referee):
         here = workspace.read(source) if os.path.exists(source) else ''
         if search.outside(here, self.va) is None and os.path.isfile(self.path(files[0])):       # the workspace has no version yet: they are versions of the first one
             here = workspace.read(self.path(files[0]))
+        game = self.task['set'] == 'game'
+        here = search.tidy(here, self.va) if game else here
         own = search.outside(here, self.va)
-        paths, table, texts = {}, [], {}
+        paths, table, texts, rest = {}, [], {}, []
+        if not own:
+            return None
         for f in files:
             p = self.path(f)
             t = workspace.read(p) if os.path.isfile(p) else ''
-            if not own or not t or self.reasons({self.cut.source: t}):
-                return None
+            if not t or self.reasons({self.cut.source: t}):                # the slow way says why
+                rest.append(f)
+                continue
             paths[p] = f
-            texts[p] = t
-        start, moved, rest = None, {p: p for p in paths}, []
-        if self.task['set'] == 'game' and any(search.outside(t, self.va) != own for t in texts.values()):      # they bring helpers of their own along
-            odd = [p for p, t in texts.items() if not search.together(here, [t], self.va)]         # they differ in more: one by one
+            texts[p] = search.tidy(t, self.va) if game else t
+        start, moved = None, {p: p for p in paths}
+        if len(paths) < 4:
+            return None
+        if game:
+            odd = [p for p, t in texts.items() if search.outside(t, self.va) != own and not search.together(here, [t], self.va)]     # they differ in more: one by one
             if len(texts) - len(odd) < 4:
                 return None
             for p in odd:
                 del texts[p], moved[p]
                 rest.append(paths.pop(p))
-            same = search.together(here, [here, *texts.values()], self.va)
-            if not same:
-                return None
+            same = [here, *texts.values()]
+            if any(search.outside(t, self.va) != own for t in same):                    # they bring helpers of their own along
+                same = search.together(here, same, self.va)
+                if not same:
+                    return None
             folder = os.path.join(self.tree.root, 'build', 'h2mb-together')
             shutil.rmtree(folder, ignore_errors=True)
             os.makedirs(folder)
@@ -382,6 +391,7 @@ class Expert(Referee):
         with self.clock_stopped():
             r = search.batch(self, list(moved.values()), start)
         if not r:
+            self.event('batch', files=len(files), failed=True)
             return None
         r = {p: r[q] for p, q in moved.items()}
         self.event('batch', files=len(files), codes=len({x.get('code') for x in r.values()}), errors=sum(bool(x.get('error')) for x in r.values()))
@@ -401,7 +411,7 @@ class Expert(Referee):
         exact = super().t_try_files(good[:2]) if good else ''
         return head + exact + ('\nAll:\n' + '\n'.join(table[:30]) + ('\n... %d more' % (len(table) - 30) if len(table) > 30 else '')) + (
             '\nDo not compile: %s\n' % ', '.join(failed[:12]) + '\n'.join('  %dx %s' % (n, e) for e, n in errors.most_common(3)) if failed else '') + (
-            '\n\nThese differ outside the function in more than helpers and were built one by one:\n' + super().t_try_files(rest[:ODD]) +
+            '\n\nThese cannot go with the others (they differ outside the function in more than helpers, or are not allowed) and were built one by one:\n' + super().t_try_files(rest[:ODD]) +
             ('\nNot measured: %d more of that kind' % (len(rest) - ODD) if len(rest) > ODD else '') if rest else '')
 
     def _pointless(self, errors):

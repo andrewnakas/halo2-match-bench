@@ -170,6 +170,22 @@ def together(own, texts, va):
         return None
 
 
+def tidy(text, va):
+    """The file with the function laid out as the search tools expect it: its braces on lines of their own, and nothing inside it at the start of a line."""
+    m = re.search(r'^//\s*@retail 0x0*%x\b' % va, text, re.M | re.I)
+    try:
+        a = text.index('{', m.end())
+        z = carve.match(text, a)
+    except (AttributeError, ValueError):
+        return text
+    body = text[a + 1:z]
+    if body and not body.startswith('\n'):
+        body = '\n\t' + body.lstrip(' \t')
+    lines = [('\t' + l if l and not l[0].isspace() and l[0] != '#' else l) for l in body.split('\n')]
+    body = '\n'.join(lines)
+    return text[:a].rstrip() + '\n{' + body.rstrip(' \t').rstrip('\n') + '\n}' + text[z + 1:]
+
+
 def forget(ref):
     """Removes the reduced images of the run's searches."""
     if getattr(ref, 'batch_room', None):
@@ -195,6 +211,10 @@ def _gate(cfg):
 
 
 def _game(ref, start, minutes, keep, room, ideas):
+    text = open(start, encoding='latin1').read()
+    if tidy(text, ref.va) != text:
+        start = os.path.join(room, os.path.basename(start))
+        open(start, 'w', encoding='latin1').write(tidy(text, ref.va))
     cfg, name = ref.cfg, 'h2mb-qd-' + os.path.basename(ref.tree.root)
     env = {**_env(ref), 'QD_WORK': room, 'QD_NAME': name}
     tool, out, more = os.path.expanduser(cfg.tools['qd']), os.path.join(room, 'out'), []

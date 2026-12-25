@@ -310,3 +310,11 @@ def test_plain_functions_come_along_and_marked_ones_stay():
     assert search.together(own, [own, more], 0x2000)
     assert 'g' not in search.helpers_apart(own)[1] and 'other' in search.helpers_apart(own)[1]
     assert search.together(own, [own.replace('long g(long a)\n{\n\treturn a;', 'long g(long a)\n{\n\treturn 1;')], 0x2000) is None            # another function of the game
+
+
+def test_a_function_is_laid_out_for_the_search():
+    from h2mb import search
+    t = '// @retail 0x2000\nlong f(long a) { if (a)\n{\nreturn 1;\n}\n  return 2; }\nlong g;\n'
+    assert search.tidy(t, 0x2000) == '// @retail 0x2000\nlong f(long a)\n{\n\tif (a)\n\t{\n\treturn 1;\n\t}\n  return 2;\n}\nlong g;\n'
+    good = '// @retail 0x2000\nlong f(long a)\n{\n\treturn 2;\n}\nlong g;\n'
+    assert search.tidy(good, 0x2000) == good
