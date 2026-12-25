@@ -388,12 +388,19 @@ class Expert(Referee):
                 moved[p] = os.path.join(folder, '%03d.cpp' % k)
                 workspace.write(moved[p], t)
         self.tree.put(self.cut.source, here)
+        def measure(part, tries=3):
+            """One link for all; if that fails, one for each half: whatever cannot be compiled spoils only what is with it."""
+            got = search.batch(self, [moved[p] for p in part], start)
+            if got:
+                return {p: got[moved[p]] for p in part}
+            self.event('batch', files=len(part), failed=True)
+            half = len(part) // 2
+            return {**measure(part[:half], tries - 1), **measure(part[half:], tries - 1)} if tries and half >= 2 else {}
         with self.clock_stopped():
-            r = search.batch(self, list(moved.values()), start)
-        if not r:
-            self.event('batch', files=len(files), failed=True)
+            r = measure(list(moved))
+        if not r and len(paths) <= ODD:
             return None
-        r = {p: r[q] for p, q in moved.items()}
+        rest += [paths.pop(p) for p in list(paths) if p not in r]
         self.event('batch', files=len(files), codes=len({x.get('code') for x in r.values()}), errors=sum(bool(x.get('error')) for x in r.values()))
         first, good = {}, []
         for p, x in sorted(r.items(), key=lambda q: (q[1].get('d') is None, q[1].get('d'))):
@@ -411,7 +418,7 @@ class Expert(Referee):
         exact = super().t_try_files(good[:2]) if good else ''
         return head + exact + ('\nAll:\n' + '\n'.join(table[:30]) + ('\n... %d more' % (len(table) - 30) if len(table) > 30 else '')) + (
             '\nDo not compile: %s\n' % ', '.join(failed[:12]) + '\n'.join('  %dx %s' % (n, e) for e, n in errors.most_common(3)) if failed else '') + (
-            '\n\nThese cannot go with the others (they differ outside the function in more than helpers, or are not allowed) and were built one by one:\n' + super().t_try_files(rest[:ODD]) +
+            '\n\nThese cannot go with the others (they differ outside the function in more than helpers, do not compile, or are not allowed) and were built one by one:\n' + super().t_try_files(rest[:ODD]) +
             ('\nNot measured: %d more of that kind' % (len(rest) - ODD) if len(rest) > ODD else '') if rest else '')
 
     def _pointless(self, errors):

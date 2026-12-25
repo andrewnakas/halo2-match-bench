@@ -318,3 +318,9 @@ def test_a_function_is_laid_out_for_the_search():
     assert search.tidy(t, 0x2000) == '// @retail 0x2000\nlong f(long a)\n{\n\tif (a)\n\t{\n\treturn 1;\n\t}\n  return 2;\n}\nlong g;\n'
     good = '// @retail 0x2000\nlong f(long a)\n{\n\treturn 2;\n}\nlong g;\n'
     assert search.tidy(good, 0x2000) == good
+
+
+def test_comments_are_no_code():
+    from h2mb import search
+    t = '/* write it here: long f(long a) */\nstatic inline long fresh(long a)\n{\n\treturn a;\n}\n\n// long g(long b)\nlong other(long (*p)(long), long a)\n{\n\treturn p(a);\n}\n'
+    assert list(search.helpers_apart(t)[1]) == ['fresh', 'other'] and search.helpers_apart(t)[0].startswith('/* write it here: long f(long a) */\n')

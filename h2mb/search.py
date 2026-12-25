@@ -94,16 +94,21 @@ def outside(text, va):
         return None
 
 
-HELPER = re.compile(r'^(?:(?:static|inline|PRIVATE|__forceinline|__inline)\b[^;{}#]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{|#define\s+(\w+))', re.M)
+HELPER = re.compile(r'^(?:(?:static|inline|PRIVATE|__forceinline|__inline)\b[^;{}#()]*?\b(\w+)\s*\((?:[^;{}()]|\([^;{}()]*\))*\)\s*(?:const\s*)?\{|#define\s+(\w+))', re.M)
 
 
-PLAIN = re.compile(r'^[ \t]*(?!return\b|else\b|typedef\b|struct\b|class\b|union\b|enum\b|extern\b|case\b|namespace\b)[A-Za-z_][\w \t*&]*?[ \t*&](\w+)[ \t]*\([^;{}]*\)\s*(?:const\s*)?\{()', re.M)
+PLAIN = re.compile(r'^[ \t]*(?!return\b|else\b|typedef\b|struct\b|class\b|union\b|enum\b|extern\b|case\b|namespace\b)[A-Za-z_][\w \t*&]*?[ \t*&](\w+)[ \t]*\((?:[^;{}()]|\([^;{}()]*\))*\)\s*(?:const\s*)?\{()', re.M)
+
+
+def quiet(text):
+    """The text with blanks in place of comments, strings and characters: the same places, but nothing in them that looks like code."""
+    return re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', lambda m: re.sub(r'[^\n]', ' ', m[0]), text, flags=re.S)
 
 
 def helpers_apart(text):
     """(text without its helpers and macros, {name: definition}): what a version may bring along of its own. Functions of the game, with their marker, stay."""
-    out, defs, at = [], {}, 0
-    for m in sorted([*HELPER.finditer(text), *PLAIN.finditer(text)], key=lambda m: m.start()):
+    out, defs, at, code = [], {}, 0, quiet(text)
+    for m in sorted([*HELPER.finditer(code), *PLAIN.finditer(code)], key=lambda m: m.start()):
         if m.start() < at or re.search(r'//\s*@retail[^\n]*\s*$', text[max(0, m.start() - 200):m.start()]):
             continue
         if m[1]:
