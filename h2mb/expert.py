@@ -214,8 +214,9 @@ class Expert(Referee):
         if not good and self.searched[code_of(self.best[1])] > 1:
             return ('It has already searched twice round the best version by itself. Give it ideas: 8 to 20 rewrites that mean the same (old, new), and it tries their combinations; '
                     'or bring it a better or another form.')
-        self.found = self._search(max(1, min(15, int(minutes))), good)
-        return self.found + ('\nNot used, because the old text is not in the function: ' + '; '.join(repr(o[:50]) for o, _ in bad[:5]) if bad else '')
+        far = self.best[1]['dist'] > 100                      # small edits are not what such a version lacks
+        self.found = self._search(3 if far else max(1, min(15, int(minutes))), good)
+        return self.found + ('\nThis version is still far off: read what retail does and what is missing, before you search again.' if far else '') + ('\nNot used, because the old text is not in the function: ' + '; '.join(repr(o[:50]) for o, _ in bad[:5]) if bad else '')
 
     def _asm_spec(self):
         import json
