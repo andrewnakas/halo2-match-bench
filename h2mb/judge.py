@@ -139,6 +139,16 @@ def run(spec, va, jobs=2, level=0):
     return result
 
 
+def string_note(retail, va):
+    """The text at an address, if there is one: a pushed string shows as itself."""
+    try:
+        raw = bytes(retail.read(va, 60))
+    except Exception:
+        return ''
+    text = raw.split(b'\0')[0]
+    return '    ; "%s"' % text.decode('latin1') if 3 <= len(text) < 60 and all(32 <= c < 127 for c in text) else ''
+
+
 def asm(spec, va):
     """The retail listing of a function, by the same names as the judge's."""
     tree = spec['tree']
@@ -167,6 +177,11 @@ def asm(spec, va):
             k = bisect.bisect_right(starts, v) - 1
             return lowest <= v < highest and not (k >= 0 and starts[k] < v < ends[k])
     out = listing.rows(retail.read(va, size), va, name, address, constant)
+    if spec.get('plain_numbers'):
+        for r in out:
+            m = re.search(r'\bg_([0-9a-f]{5,6})$', r.text)
+            if m:
+                r.text += string_note(retail, int(m[1], 16))
     calls = [name(int(c, 16))[0] for c in (rows[va].get('calls') or '').split()]
     return dict(head='; %s  0x%x  %d bytes  %s\n; calls: %s' % (name(va)[0], va, size, rows[va].get('source') or '', ', '.join(calls) or 'nothing'),
                 rows=[[r.offset, r.text] for r in out])

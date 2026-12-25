@@ -50,3 +50,10 @@ def test_a_number_that_looks_like_an_address():
     guess = lambda v, _: v >= 0x400000
     assert listing.measure(ours, listing.rows(code, 0x1000, name, guess))[0] == 2
     assert listing.measure(ours, listing.rows(code, 0x1000, name, lambda v, o: guess(v, o) and v not in listing.numbers(ours))) == (0, 0)
+
+
+def test_a_string_shows_as_itself():
+    from h2mb import judge
+    memory = {1: b'zlib pool\0' + bytes(60), 2: b'ab\0' + bytes(60), 3: bytes([1, 2, 3, 4, 5, 0]) + bytes(60)}
+    retail = type('R', (), dict(read=lambda self, va, n: memory[va][:n]))()
+    assert judge.string_note(retail, 1) == '    ; "zlib pool"' and not judge.string_note(retail, 2) and not judge.string_note(retail, 3) and not judge.string_note(retail, 9)
