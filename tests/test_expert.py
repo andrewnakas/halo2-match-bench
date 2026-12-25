@@ -236,3 +236,15 @@ def test_hints_for_names_that_do_not_compile(tmp_path):
                            "x.cpp(5) : error C2065: 'g_4e0300' : undeclared identifier", "x.cpp(6) : error C3861: 'function_1234': identifier not found"], 'src/b.cpp',
                      fields.layouts_of(src, 'src/b.cpp'))
     assert '+0x0 long first_count' in said[0] and '#include "a.h"' in said[1] and 'extern s_thing *g_4e0300' in said[2] and 'src/b.cpp: void function_1234(long index)' in said[3]
+
+
+def test_what_the_shape_says():
+    from h2mb import shapes
+    from h2mb.listing import Row
+    code = ['push esi', 'test eax, eax', 'je +0xa', 'and byte ptr [esi + 0x349], 0x9f', 'pop esi', 'ret', 'call x', 'or dword ptr [esi + 0x134], 0x800000', 'and byte ptr [esi + 0x349], 0x9f', 'pop esi', 'ret']
+    rows = [Row(k, t, t, t) for k, t in enumerate(code)]
+    said = shapes.notes(rows, 'void function_1(long a)', {3: 's.flags_348+0x1', 8: 's.flags_348+0x1', 7: 's.flags_134'})
+    assert '2 `ret`' in said[0] and '+0x3 and from +0x8' in said[0]
+    assert '+0x3, +0x8: clears bits 13 and 14 of s.flags_348' in said[1] and 'sets bit 23 of s.flags_134' in said[2]
+    loop = [Row(k, t, t, t) for k, t in enumerate(['xor eax, eax', 'inc eax', 'cmp eax, 5', 'jl +1', 'ret'])]
+    assert shapes.notes(loop, 'void f()')[0].startswith('Loop +0x1..+0x3: test only at the end')

@@ -5,7 +5,7 @@ import collections
 import os
 import re
 
-from . import carve, examples, fields, helpers as finder, workspace
+from . import carve, examples, fields, helpers as finder, shapes, workspace
 
 WORD = re.compile(r'\b[A-Za-z_]\w*\b')
 MOST = dict(calls=24, types=9, relatives=4, ways=8, also=10)
@@ -108,6 +108,9 @@ def build(ref, listing_text, retail_rows, idx=None):
         lines.append(l + ('    ; ' if note and ' ; ' not in l else ', ' if note else '') + (note or ''))
     out = ['# Starter kit for 0x%s\n\n## Retail\n%s%s' % (
         ref.task['id'], 'The field names behind ; are worked out from the offsets: mostly right, not always.\n' if notes else '', '\n'.join(lines))]
+    told = shapes.notes(retail_rows, signature, notes) if idx else []
+    if told:
+        out.append('## What its shape says\n' + '\n'.join('- ' + x for x in told))
     if heads:
         out.append('## What it calls\n' + '\n'.join(heads))
     if world:
