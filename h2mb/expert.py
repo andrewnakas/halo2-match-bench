@@ -162,7 +162,7 @@ class Expert(Referee):
         with self.clock_stopped():
             paths, said = search.run(self, os.path.join(self.work, self.cut.source), minutes, ideas=ideas)
         before, builds = r['dist'], self.builds
-        table = self.t_try_files([p[len(self.work) + 1:] for p in paths]) if paths else ''
+        table = Referee.t_try_files(self, [p[len(self.work) + 1:] for p in paths]) if paths else ''
         self.builds = builds                                  # its versions cost the model nothing
         after = self.best[1]
         self.event('search', said=said, before=before, after=after['dist'], match=after['match'])
@@ -277,8 +277,47 @@ class Expert(Referee):
         return super().say(r) + ('\n(%s)' % self.same if self.same else '')
 
     def t_try_files(self, files):
-        text = super().t_try_files(files)
+        files = list(files)[:240]
+        quick = self._quick(files) if len(files) >= 4 else None
+        text = quick or super().t_try_files(files)
         return text + '\n%d different codes so far; history lists them' % len(self.by_code) + self._confirm()
+
+    def _quick(self, files):
+        """All versions in one link, and only the two best through the judge. None: do it the slow way."""
+        from . import search
+        self._allowed()
+        self.tree.apply(self.work, self.base)
+        source = os.path.join(self.work, self.cut.source)
+        own = search.outside(workspace.read(source), self.va)
+        paths, table = {}, []
+        for f in files:
+            p = self.path(f)
+            t = workspace.read(p) if os.path.isfile(p) else ''
+            if not own or not t or search.outside(t, self.va) != own or self.reasons({self.cut.source: t}):
+                return None
+            paths[p] = f
+        self.tree.put(self.cut.source, workspace.read(source))
+        with self.clock_stopped():
+            r = search.batch(self, list(paths))
+        if not r:
+            return None
+        self.event('batch', files=len(files), codes=len({x.get('code') for x in r.values()}), errors=sum(bool(x.get('error')) for x in r.values()))
+        first, good = {}, []
+        for p, x in sorted(r.items(), key=lambda q: (q[1].get('d') is None, q[1].get('d'))):
+            if x.get('error'):
+                continue
+            if x['code'] not in first:
+                first[x['code']] = paths[p]
+                good.append(paths[p])
+                table.append('%-32s aligned about %s' % (paths[p], x['d']))
+            else:
+                table.append('%-32s same code as %s' % (paths[p], first[x['code']]))
+        errors = collections.Counter(re.sub(r'^\s*\(\d+\)\s*:\s*', '', x['error']) for x in r.values() if x.get('error'))
+        failed = [paths[p] for p, x in r.items() if x.get('error')]
+        head = '%d files in one link: %d different codes%s. The best ones, measured exactly:\n' % (len(files), len(first), ', %d do not compile' % len(failed) if failed else '')
+        exact = super().t_try_files(good[:2]) if good else ''
+        return head + exact + ('\nAll:\n' + '\n'.join(table[:30]) + ('\n... %d more' % (len(table) - 30) if len(table) > 30 else '')) + (
+            '\nDo not compile: %s\n' % ', '.join(failed[:12]) + '\n'.join('  %dx %s' % (n, e) for e, n in errors.most_common(3)) if failed else '')
 
     def _pointless(self, errors):
         line = re.sub(r'\(\d+\)|\d+', '', (errors or ['?'])[0])

@@ -116,5 +116,11 @@ EXPERT_TOOLS = [
 ]
 
 
+MANY = _tool('try_files', 'Measures up to 240 whole versions of the task\'s source file in one call, for example written by a script to /work/variants/. Versions that differ only inside '
+             'the function are compiled together in half a minute and cost two builds in all; others cost one build each. The workspace\'s own file stays as it is.', ['files'],
+             files=dict(type='array', items=S, description='paths in /work'))
+
+
 def tool_list(toolset):
-    return CORE + (FULL_TOOLS if toolset != 'core' else []) + (EXPERT_TOOLS if toolset == 'expert' else [])
+    core = [MANY if t['name'] == 'try_files' else t for t in CORE] if toolset == 'expert' else CORE
+    return core + (FULL_TOOLS if toolset != 'core' else []) + (EXPERT_TOOLS if toolset == 'expert' else [])

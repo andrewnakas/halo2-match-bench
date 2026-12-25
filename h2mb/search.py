@@ -7,6 +7,7 @@ tool folder, named in bench.toml:
 
 run() returns the best versions as whole source files, best first. The caller measures them again with the judge."""
 import glob
+import hashlib
 import itertools
 import json
 import os
@@ -33,8 +34,46 @@ def run(ref, start, minutes, keep=3, ideas=()):
         shutil.rmtree(room, ignore_errors=True)
 
 
+def batch(ref, files):
+    """Many versions that differ only inside the function, in one link: {file: dict(d, code, error)}, or None if this machine or task cannot."""
+    tool = os.path.join(os.path.dirname(os.path.expanduser(ref.cfg.tools.get('qd', ''))), 'qdbatch.py')
+    if ref.task['set'] != 'game' or not os.path.exists(tool):
+        return None
+    room = ref.batch_room = getattr(ref, 'batch_room', None) or tempfile.mkdtemp(prefix='h2mb-batch-')
+    start = os.path.join(ref.tree.root, ref.cut.source)
+    ref.search_images = 'h2mb-qd-' + os.path.basename(ref.tree.root)
+    key = hashlib.sha1()
+    for rel in sorted({*ref.tree.touched, ref.cut.source}):
+        p = os.path.join(ref.tree.root, rel)
+        t = open(p, encoding='latin1').read() if os.path.exists(p) else ''
+        key.update((rel + (outside(t, ref.va) or '' if rel == ref.cut.source else t)).encode('latin1'))
+    out = os.path.join(room, 'answer.json')
+    if os.path.exists(out):
+        os.remove(out)
+    env = {**_env(ref), 'QD_WORK': room, 'QD_NAME': ref.search_images}
+    try:
+        subprocess.run([ref.cfg.python, tool, ref.task['id'], start, '--work', room, '--key', key.hexdigest(), '--out', out, *files], cwd=room, env=env,
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1500)
+        r = json.load(open(out))
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return None if '_fatal' in r else r
+
+
+def outside(text, va):
+    """The file without the function's body, or None if it is not there."""
+    m = re.search(r'^//\s*@retail 0x0*%x\b' % va, text, re.M | re.I)
+    try:
+        a = text.index('{', m.end())
+        return text[:a] + text[carve.match(text, a) + 1:]
+    except (AttributeError, ValueError):
+        return None
+
+
 def forget(ref):
     """Removes the reduced images of the run's searches."""
+    if getattr(ref, 'batch_room', None):
+        shutil.rmtree(ref.batch_room, ignore_errors=True)
     name = getattr(ref, 'search_images', None)
     for s in 'abc' if name else '':
         subprocess.run([ref.cfg.python, os.path.expanduser(ref.cfg.tools['h2m']), 'scratch', 'rm', '--scratch', '%s_%s' % (name, s)], cwd=ref.tree.root, env=_env(ref),

@@ -160,3 +160,23 @@ def test_a_series_that_does_not_compile_is_stopped(run):
         workspace.write(r.work + '/variants/%d.cpp' % n, 'long nothing%d;\n' % n)
     text = r.call('try_files', dict(files=['variants/%d.cpp' % n for n in range(6)]))[1]
     assert 'Stopped: this error came twice' in text and r.builds == 2
+
+
+def test_many_versions_go_through_one_link(run, monkeypatch):
+    from h2mb import search
+    asked = []
+
+    def fake(ref, files):
+        asked.append(len(files))
+        return {f: dict(d=int(f[-5]), code='c%d' % (int(f[-5]) // 2), error=None if f[-5] != '7' else 'no such name') for f in files}
+    monkeypatch.setattr(search, 'batch', fake)
+    r = run(builds=20)
+    r.call('write_file', dict(path='src/a.cpp', text=CODE % 'return x;'))
+    for n in range(8):
+        workspace.write(r.work + '/variants/%d.cpp' % n, CODE % ('return x + %d;' % n))
+    text = r.call('try_files', dict(files=['variants/%d.cpp' % n for n in range(8)]))[1]
+    assert asked == [8] and '8 files in one link: 4 different codes, 1 do not compile' in text and 'variants/1.cpp                   same code as variants/0.cpp' in text
+    assert r.real == 2 and 'no such name' in text
+    workspace.write(r.work + '/variants/7.cpp', 'long other;\n' + CODE % 'return x + 7;')              # differs outside the function: the slow way
+    r.call('try_files', dict(files=['variants/%d.cpp' % n for n in range(4, 8)]))
+    assert asked == [8] and r.real == 6
