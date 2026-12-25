@@ -10,6 +10,20 @@ needs no opinion: the bytes are equal or they are not.
 **This repository holds no game code, no game data, and no Microsoft files.** You need a clone of the decompilation, your own copy of the
 game and the compiler. See [Set-up](#set-up).
 
+## Thank you, Kirk!
+
+**A huge thank you to Kirk ([@kirklandsig](https://github.com/kirklandsig)).** This benchmark exists because of the
+[Halo 2 decompilation](https://github.com/kirklandsig/halo2-decompiled), and the decompilation exists because of Kirk.
+
+They showed that a game built with link-time code generation can be matched at all. From the first commit on 1 October 2026 to the last matched function on 23 December, Kirk
+or their agents committed on every single one of the 84 days: 38,850 commits. Their side checked and merged all 2,027 pull requests, 950 of them from other people,
+half of those in less than an hour and a half. Every match was checked again on every build. Eighteen of us had the luck to work with a maintainer like that.
+
+The judge in this benchmark is Kirk's own check, and the source around every task is the work of that project. Thank you for starting it, for keeping it open to everyone, and
+for the patience with all of us and our agents.
+
+Thanks as well to everyone who matched, measured and fixed along the way: [the community](https://github.com/kirklandsig/halo2-decompiled#the-community).
+
 ## A task
 
 A model gets the whole source of the game except one function. It sees that function's retail disassembly, writes C++, builds it and
