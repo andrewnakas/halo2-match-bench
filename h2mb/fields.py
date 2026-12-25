@@ -8,6 +8,7 @@ from . import listing
 WIDE = {n: r for r, names in dict(eax='eax ax al ah', ebx='ebx bx bl bh', ecx='ecx cx cl ch', edx='edx dx dl dh', esi='esi si', edi='edi di', ebp='ebp bp', esp='esp sp').items()
         for n in names.split()}
 TRUST = 0.8                     # how much it counts that a type is used in the file, in the signature and so on
+ALONE = 0x40                    # one single offset tells a type only from here on
 SURE = 2                        # from this score on a type is shown
 NO_WRITE = {'cmp', 'test', 'push', 'jmp', 'call', 'fld', 'fild', 'fadd', 'fmul', 'fsub', 'fsubr', 'fdiv', 'fdivr', 'fcomp', 'fcom', 'comiss', 'ucomiss', 'fstp', 'fst', 'fistp', 'nop'}
 
@@ -20,9 +21,10 @@ class Use:
             setattr(self, n, k.get(n))
 
 
-def uses(code, va):
+def uses(code, va, entry_webs=None, stack=None):
     """([Use], {web: global address that it was read from}, {web: size of the records that an index steps over}). A web is one pointer value, through copies and
-    additions; labels are joined by the first way there."""
+    additions; labels are joined by the first way there. entry_webs and stack, if given, are filled: {register: its web at the start}, {web: number of the argument on
+    the stack that it was read from}."""
     from capstone import CS_ARCH_X86, CS_MODE_32, Cs
     from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
     md = Cs(CS_ARCH_X86, CS_MODE_32)
@@ -33,6 +35,9 @@ def uses(code, va):
     fresh = iter(range(1, 1 << 30))
     state = {r: (next(fresh), 0) for r in set(WIDE.values())}
     entry, saved, out, roots, dead = dict(state), {}, [], {}, False
+    if entry_webs is not None:
+        entry_webs.update({r: w for r, (w, _) in state.items()})
+    depth = 0                                                    # bytes on the stack since the start, as long as that is known
     times, steps, elements = {}, {}, {}                         # a register that holds an index times so much; a web of records of so many bytes
     for row, i in enumerate(md.disasm(code[:listing.tables_from(code, va, plain)], va)):
         if i.id == 0:
@@ -48,6 +53,11 @@ def uses(code, va):
                 continue
             base, index = WIDE.get(i.reg_name(o.mem.base) or ''), WIDE.get(i.reg_name(o.mem.index) or '')
             if base in ('esp',) or base == 'ebp' and state['ebp'][0] == -1:
+                place = o.mem.disp - depth - 4 if base == 'esp' and depth is not None else o.mem.disp - 8 if base == 'ebp' else -1
+                if i.mnemonic == 'mov' and n == 1 and first and o.size == 4 and not index and place >= 0 and place % 4 == 0:
+                    value = next(fresh), 0
+                    if stack is not None:
+                        stack[value[0]] = place // 4
                 continue
             scale = o.mem.scale
             if base and index and scale == 1 and base in times and index not in times:           # [index*16 + pointer]
@@ -101,6 +111,15 @@ def uses(code, va):
                     scale = times.get(x, 1) * (m.scale + bool(b))
                 elif b in times and x in times and state[b][0] == state[x][0]:
                     scale = times[b] + times[x] * m.scale
+        if depth is not None:
+            if i.mnemonic == 'push':
+                depth += 4
+            elif i.mnemonic == 'pop':
+                depth -= 4
+            elif first == 'esp':
+                depth = depth + (ops[1].imm if i.mnemonic == 'sub' else -ops[1].imm) if i.mnemonic in ('sub', 'add') and ops[1].type == X86_OP_IMM else None
+            elif i.mnemonic == 'call' or i.mnemonic.startswith('j'):
+                depth = None                                     # who takes the arguments away is not known
         if i.mnemonic == 'call':
             for r in ('eax', 'ecx', 'edx'):
                 state[r] = next(fresh), 0
@@ -118,7 +137,28 @@ def uses(code, va):
     return out, roots, steps
 
 
-def solve(found, roots, steps, layouts, prior, global_types, pointee):
+def arguments(signature, entry_webs, stack, found):
+    """{web: type} of the arguments and `this`, from the declaration: those on the stack in their order, `this` in ecx, and a single argument in a single register."""
+    out = {}
+    m = re.search(r'(?:(\w+)::)?~?\w+\s*\(([^)]*)\)', signature or '')
+    if not m:
+        return out
+    if m[1] and 'ecx' in entry_webs:
+        out[entry_webs['ecx']] = m[1]
+    types = []
+    for p in (m[2].split(',') if m[2].strip() not in ('', 'void') else []):
+        q = re.match(r'\s*(?:const\s+|struct\s+)*(\w+)(?:\s+const)?\s*\*\s*(?:const\s+)?\w*\s*$', p)
+        types.append(q[1] if q else None)
+    for w, k in stack.items():
+        if k < len(types) and types[k]:
+            out[w] = types[k]
+    used = {w for w in entry_webs.values() if any(u.web == w for u in found)}
+    if len(types) == 1 and types[0] and not m[1] and not stack and len(used) == 1:
+        out[used.pop()] = types[0]
+    return out
+
+
+def solve(found, roots, steps, layouts, prior, global_types, pointee, given=None):
     """{web: (type, score)}. prior: {type: how likely it is here, 0 to 3}. global_types: {address: type it points to}. pointee(declaration, name): the type, or None."""
     by = collections.defaultdict(list)
     for u in found:
@@ -151,23 +191,30 @@ def solve(found, roots, steps, layouts, prior, global_types, pointee):
                 total += 0.2 if here else -0.5
         return total, good
     known = {w: global_types[a] for w, a in roots.items() if a in global_types and global_types[a] in fields and steps.get(w, fields[global_types[a]][0]) == fields[global_types[a]][0]}
-    out = {}
-    for _ in range(3):
+    known.update({w: t for w, t in (given or {}).items() if t in fields})
+    out, sure = {}, set()
+    for _ in range(4):
         for w, us in by.items():
-            if w in out and w in known or w == -1:
+            if w in sure or w == -1:
                 continue
             best = None
             for t in ([known[w]] if w in known else fields):
                 total, good = fit(t, us)
                 if w in known:
                     best = (total + 3, t) if total > -2 else None
+                    sure.add(w)
                     break
+                offsets = {u.offset for u in us}
+                if len(offsets) < 2 and w not in steps and max(offsets) < ALONE:
+                    continue
                 if good >= 1.8 or good >= 0.8 and prior[t] >= 1.5:
                     s = total + TRUST * prior[t]
                     if best is None or s > best[0]:
                         best = s, t
             if best:
                 out[w] = best[1], best[0]
+            else:
+                out.pop(w, None)
         grown = False
         for u in found:                                                      # a field that is a pointer types what was read from it
             if u.goes and u.web in out and u.goes not in known and not u.indexed:
@@ -226,8 +273,9 @@ def of_task(ref, source, near, rows):
         m = re.search(r'(\w+)(?:\s+const)?\s*\*\s*(?:const\s+)?%s\b' % re.escape(name.split('.')[-1]), declaration)
         return m[1] if m else None
     retail = examples.Retail(ref.cfg)
-    found, roots, steps = uses(retail.read(ref.va, ref.task['size']), ref.va)
-    solved, known = solve(found, roots, steps, layouts, prior, source.points_to(), pointee)
+    entry, stack = {}, {}
+    found, roots, steps = uses(retail.read(ref.va, ref.task['size']), ref.va, entry, stack)
+    solved, known = solve(found, roots, steps, layouts, prior, source.points_to(), pointee, arguments(ref.cut.signature, entry, stack, found))
     notes, touched, score, through = {}, collections.defaultdict(dict), {}, {u.web for u in found}
     for u in found:
         if u.web not in solved or solved[u.web][1] < SURE:
