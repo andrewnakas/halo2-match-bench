@@ -1,5 +1,102 @@
 # Results
 
+## 26 December 2026: `lite` with the expert harness
+
+The same twelve functions, again one attempt each with at most 60 builds and 30 minutes, now with `--tools expert`. An attempt also ended after an hour on the clock (`--wall 60`), with the
+compiler's and the search's own time counted; the `core` attempts had no such limit. Claude Code 2.1.357, substitute SDK. The `core` rows of Opus 5.6
+are the attempts of 24 December; those of Haiku 5.5 were made for this comparison.
+
+### `warm`
+
+| Model | Tools | Solved | Clean | Progress | Builds per task | Output tokens | List price |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Claude Opus 5.6 | `core` | 3 of 12 | 3 | 64% | 58 | 302,089 | $22.89 |
+| Claude Opus 5.6 | `expert` | 2 of 12 | 2 | 65% | 39 | 759,542 | $52.66 |
+| Claude Haiku 5.5 | `core` | 0 of 12 | 0 | 17% | 20 | 398,383 | $0.59 |
+| Claude Haiku 5.5 | `expert` | 0 of 12 | 0 | 24% | 7 | 363,302 | $0.61 |
+
+Instructions still wrong at the end:
+
+| Function | Bytes | Opus 5.6 `core` | Opus 5.6 `expert` | Haiku 5.5 `core` | Haiku 5.5 `expert` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `0x146a20` | 146 | **solved** | **solved** | 2 | 2 |
+| `0x318a90` | 255 | 2 | 2 | 2 | 2 |
+| `0x19c7e0` | 393 | **solved** | **solved** | 6 | 6 |
+| `0x22c0d0` | 424 | 17 | 11 | 78 | 86 |
+| `0x30ed40` | 746 | **solved** | 85 | 123 | 101 |
+| `0x1e1a00` | 980 | 6 | 6 | 6 | 6 |
+| `0x156090` | 1,098 | 26 | 16 | 128 | 71 |
+| `0x1fe620` | 1,861 | 127 | 10 | 323 | 306 |
+| `0xd7b80` | 1,880 | 11 | 13 | 91 | 82 |
+| `0x259430` | 2,396 | 106 | 92 | 139 | 118 |
+| `0xf8eb0` | 4,682 | 533 | 307 | 832 | 812 |
+| `0x206090` | 6,238 | 809 | 841 | 1,310 | 1,211 |
+
+### `cold`
+
+| Model | Tools | Solved | Clean | Progress | Builds per task | Output tokens | List price |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Claude Opus 5.6 | `core` | 2 of 12 | 2 | 87% | 50 | 385,583 | $27.72 |
+| Claude Opus 5.6 | `expert` | 6 of 12 | 6 | 89% | 30 | 664,433 | $48.00 |
+| Claude Haiku 5.5 | `core` | 1 of 12 | 1 | 37% | 15 | 709,572 | $1.94 |
+| Claude Haiku 5.5 | `expert` | 1 of 12 | 1 | 41% | 10 | 728,907 | $2.05 |
+
+Instructions still wrong at the end:
+
+| Function | Bytes | Opus 5.6 `core` | Opus 5.6 `expert` | Haiku 5.5 `core` | Haiku 5.5 `expert` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `0x146a20` | 146 | **solved** | **solved** | **solved** | **solved** |
+| `0x318a90` | 255 | 2 | **solved** | 19 | 2 |
+| `0x19c7e0` | 393 | **solved** | **solved** | 17 | 48 |
+| `0x22c0d0` | 424 | 17 | **solved** | 173 | 162 |
+| `0x30ed40` | 746 | 118 | 60 | 229 | 235 |
+| `0x1e1a00` | 980 | 6 | 8 | 135 | 93 |
+| `0x156090` | 1,098 | 19 | 25 | 65 | 96 |
+| `0x1fe620` | 1,861 | 3 | **solved** | 432 | 371 |
+| `0xd7b80` | 1,880 | matches, but breaks others | **solved** | 517 | 260 |
+| `0x259430` | 2,396 | 28 | 144 | 523 | 908 |
+| `0xf8eb0` | 4,682 | 393 | 300 | 1,006 | 962 |
+| `0x206090` | 6,238 | 630 | 738 | 1,452 | 1,449 |
+
+"Closer" compares the instructions that were still wrong at the end; a solved function counts as closest.
+
+### What it shows
+
+- **From scratch, the harness helped Opus 5.6 clearly.** It solved six functions, against two with the bare tools: the four new ones are `0x318a90`, `0x22c0d0`, `0x1fe620` and `0xd7b80`. All six are clean.
+  The runs cost more ($48.00 against $27.72), but less for each solved function ($8.00 against $13.86).
+- **On the older versions it did not.** Opus 5.6 solved two with it and three without. It came closer on five functions, was level on four and behind on three, and the runs cost more than twice as much
+  ($52.66 against $22.89).
+- **`0x30ed40` shows a weakness of the short sessions.** With `core`, Opus 5.6 solved it by changing two things at every place at once. With `expert` it had found one of them, but each session handed the
+  other half to the next one in its notes, and it ended at 85.
+- **It did not save tokens.** Every pair of rows above has the higher price with `expert`, and Opus 5.6 wrote 1.7 times (`cold`) and 2.5 times (`warm`) as many tokens. The only saving is Opus 5.6's lower price for
+  each solved function on `cold`.
+- **A small model came closer, but solved no more.** Haiku 5.5 ended closer on 14 of 24 tasks, level on 5 and behind on 5, at about the same price (17 cents a task from scratch, 5 cents on the older
+  versions). It still solved only the smallest function. Better tools do not replace the reading of a function as a whole.
+- **Time on the clock was the tightest limit.** All six unsolved `cold` attempts of Opus 5.6 ended at the hour, with 9 to 24 of their 30 minutes used and, but for one, builds to spare. Compiling and searching
+  took the rest.
+
+### What it does not show
+
+- **One attempt per function, twelve functions.** A single function can go either way: `0x259430` ended at 28 wrong instructions with `core` and at 144 with `expert`.
+- **Builds are not comparable between the two tool sets.** `expert` compiles up to 240 versions in one call, gives builds back for code that was seen before, and searches without a model. Compare
+  what was solved, the tokens and the price.
+- **The harness knows this kind of function well.** Its guide and its search moves come from the campaign in which these very functions were solved. They hold rules about the compiler and no
+  solution or hint for a single function, but a harness made without that experience would be worse. For the two functions of the physics library
+  (`0x318a90`, `0x30ed40`) the search also weighs its kinds of edits by how often each has helped in all earlier searches, those of the campaign included. It was tuned on twelve other functions
+  (`sets/dev.txt`) and then frozen.
+- **"Clean" means that the project's own check finds no form that only steers the compiler.** For `0x1fe620` and `0x318a90` the model put code in a forced inline helper; the project's source has
+  such helpers in 574 files.
+- **The search runs on programs of the author's machine** that are not in this repository. Without them the harness has the kit, the guide, `diagnose`, `examples`, `history` and the short sessions,
+  but no `search`, and `try_files` builds one version after the other. That smaller harness has not been measured.
+
+### How these numbers came about
+
+The harness was frozen before the first attempt. One change followed: on `warm`, it measured the given version from a tree that still held the old working notes about the function and then wrote that
+file back into the workspace, so the model could read them. The first six `warm` attempts of Haiku 5.5 were void for that and were run again from zero after the fix. No `warm` attempt of Opus 5.6 had begun, and `cold` was not
+affected. The transcripts of all 48 attempts were searched for the removed notes: none was seen by a model. In two of them a line that the model had written itself is
+word for word one of those notes (such as "whether two pairs hold the same bodies"); the transcripts show that it wrote the line before any tool showed it, after comments of the same form on related
+functions.
+
 ## 24 December 2026: `lite`, `core`, both tracks
 
 Twelve functions, one attempt each per track, at most 60 builds and 30 minutes per attempt (the compiler's own time not counted). Every model ran at its maker's

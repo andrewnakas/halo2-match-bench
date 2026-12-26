@@ -39,7 +39,7 @@ compiler's own time does not count, so a slow machine or a slow function costs t
 | --- | --- |
 | `core` | disassembly, build and score, side by side diff, up to 60 variants in one call, files, a shell |
 | `full` | also the compiler's own decisions (register priorities, what-if tests) and [a guide](guides/RULES.md) to how it decides |
-| `expert` | a harness that saves tokens: [see below](#the-expert-harness) |
+| `expert` | a harness with everything that helped to finish the project: [see below](#the-expert-harness) |
 
 Running a model on both tool sets shows what the tools are worth to it.
 
@@ -91,7 +91,11 @@ You need Linux with Wine, bubblewrap (`bwrap`), Python 3.11 with `capstone`, and
 
 ## The expert harness
 
-`--tools expert` is not a fair test of a bare model. It is the opposite: everything that helped to finish the real project, arranged so that a model spends its tokens on thinking only.
+`--tools expert` is not a fair test of a bare model. It is the opposite: everything that helped to finish the real project, arranged so that a model spends its tokens on thinking.
+
+**What it brings, on the twelve functions of `lite`:** from scratch, Claude Opus 5.6 solved **6 of 12** with it, against 2 with `core`, for $48.00 against $27.72. When it had to repair an older version it
+solved 2 against 3 and cost more than twice as much, so there it did not help. The small Claude Haiku 5.5 came closer on 14 of 24 tasks but solved no more than before (1 of 24). One attempt per task:
+[the numbers and their limits](docs/RESULTS.md).
 
 - **Starter kit.** The first message holds what a model otherwise collects in a dozen calls: the retail listing with the names of the fields behind the offsets, every callee and global,
   the helpers that the function was probably written with (from statistics over all matched functions), the part of each type that retail touches, and the source of the four matched
