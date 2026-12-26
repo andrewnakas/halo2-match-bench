@@ -110,7 +110,8 @@ You need Linux with Wine, bubblewrap (`bwrap`), Python 3.11 with `capstone`, and
 - **Teams.** `claude:SMALL+claude:LARGE` lets a cheap model begin, and a strong one go on only if there is no match yet.
 - **[The guide](guides/EXPERT.md)** says which tool to use when, and what each kind of difference means.
 
-`search`, and the backend tools of `full`, need programs of your own machine, named in `bench.toml`. Without them the rest works.
+`search`, the one-link `try_files` and the backend tools of `full` need programs that are not in this repository; `bench.toml` names them. Without them the rest works, and `try_files` builds one
+version after the other. The numbers in [docs/RESULTS.md](docs/RESULTS.md) were measured with them.
 
 ## Running a model
 
