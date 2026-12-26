@@ -346,3 +346,18 @@ def test_a_given_version_is_measured_and_searched_before_the_model(run, monkeypa
     monkeypatch.setitem(runners.ALL, 'fake', lambda ref, **k: called.append(1))
     u = runners.relay(r, [('fake', dict(runner='fake'))])
     assert r.done and r.sound and r.builds == 0 and not called and u['output'] == 0
+
+
+def test_the_old_notes_stay_out_of_the_warm_workspace(run):
+    """The version as given is measured in a tree that holds the original file, with the notes about the function. They must not come back with the best version."""
+    r = run('warm', builds=20)
+    seen = lambda: ''.join(workspace.read(os.path.join(f, n)) for f, _, ns in os.walk(r.work) for n in ns if n.endswith(('.cpp', '.h', '.md')))
+    assert 'tried all' in workspace.read(r.tree.root + '/src/a.cpp') and 'tried all' not in seen()
+    r.begin()
+    assert r.last['dist'] == 1
+    first = r.opening()
+    r.session = 2
+    again = r.card()
+    assert 'The best version, now in the workspace' in again
+    assert 'tried all' not in seen() + first + again + r.call('read_file', dict(path='src/a.cpp'))[1]
+    assert 'tried all' not in workspace.read(r.tree.root + '/src/a.cpp')

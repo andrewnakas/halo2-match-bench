@@ -92,6 +92,7 @@ class Expert(Referee):
         with self.lock:
             self._allowed()
             self.tree.apply(self.work, self.base)
+            self.tree.put(self.cut.source, workspace.read(path))      # the tree has the file with the old notes about the function: they would come back with the best version
             r = self._judge()
             self._note(r, self.tree.touched | {self.cut.source}, 'as given')
             self.last = r
